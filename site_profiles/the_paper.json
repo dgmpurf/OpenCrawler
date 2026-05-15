@@ -1,0 +1,73 @@
+{
+  "site": "the_paper",
+  "version": 1,
+  "kind": "article",
+  "article": {
+    "title": {
+      "selectors": [
+        "meta[property='og:title']",
+        "meta[name='twitter:title']",
+        "h1",
+        "title"
+      ],
+      "attr": "content",
+      "fallbackAttr": "text"
+    },
+    "content": {
+      "selectors": [
+        "article",
+        "main",
+        "[role='main']",
+        ".news_txt",
+        ".article-content",
+        ".content",
+        ".index_cententWrap__Jv8jK",
+        ".newscontent"
+      ],
+      "attr": "text"
+    },
+    "author": {
+      "selectors": [
+        "meta[name='author']",
+        ".author",
+        ".byline",
+        ".news_about"
+      ],
+      "attr": "content",
+      "fallbackAttr": "text"
+    },
+    "publishedAt": {
+      "selectors": [
+        "time[datetime]",
+        "meta[property='article:published_time']",
+        ".news_about",
+        ".date",
+        ".published"
+      ],
+      "attr": "datetime",
+      "fallbackAttr": "content"
+    },
+    "description": {
+      "selectors": [
+        "meta[name='description']",
+        "meta[property='og:description']"
+      ],
+      "attr": "content"
+    },
+    "images": {
+      "selectors": [
+        "meta[property='og:image']",
+        "meta[name='twitter:image']",
+        "img[src]"
+      ],
+      "attr": "content",
+      "fallbackAttr": "src"
+    },
+    "links": {
+      "selectors": [
+        "a[href]"
+      ],
+      "attr": "href"
+    }
+  }
+}

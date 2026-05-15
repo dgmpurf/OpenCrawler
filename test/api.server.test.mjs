@@ -1,0 +1,202 @@
+import { test } from 'node:test';
+import assert from 'node:assert/strict';
+
+import { createApiServer } from '../src/api/server.mjs';
+
+function makeResultTracker() {
+  return {
+    lastArgs: null,
+    async run(args) {
+      this.lastArgs = args;
+      return {
+        ok: true,
+        args,
+      };
+    },
+  };
+}
+
+function makeAdapters() {
+  return [
+    {
+      id: 'generic-web',
+      name: 'Generic Web',
+      matchUrl: () => true,
+      extractContent: async () => ({ ok: true }),
+    },
+    {
+      id: 'bilibili',
+      name: 'Bilibili',
+      matchUrl: () => false,
+      extractComments: async () => [],
+    },
+  ];
+}
+
+async function withServer({ options = {}, runner, body, method = 'GET', path = '/health' }) {
+  const server = await createApiServer({
+    port: 0,
+    host: '127.0.0.1',
+    runner,
+    adapters: makeAdapters(),
+    ...options,
+    logger: {
+      info() {},
+      error() {},
+    },
+  });
+  try {
+    const url = `http://127.0.0.1:${server.port}${path}`;
+    const response = await fetch(url, {
+      method,
+      headers: {
+        'content-type': 'application/json',
+        ...(options.apiKeyHeader || {}),
+      },
+      body,
+    });
+    return { server, response };
+  } finally {
+    await server.close();
+  }
+}
+
+test('GET /health returns ok', async () => {
+  const { response } = await withServer({
+    runner: async () => ({}),
+    path: '/health',
+  });
+  assert.equal(response.status, 200);
+  const payload = await response.json();
+  assert.equal(payload.ok, true);
+  assert.equal(payload.service, 'opencrawler');
+});
+
+test('GET /api/v1/adapters returns adapters', async () => {
+  const runner = async () => ({});
+  const { response } = await withServer({ runner, path: '/api/v1/adapters' });
+  assert.equal(response.status, 200);
+  const payload = await response.json();
+  assert.equal(payload.ok, true);
+  assert.equal(Array.isArray(payload.adapters), true);
+  assert.equal(payload.adapters.some((entry) => entry.id === 'generic-web'), true);
+});
+
+test('POST /api/v1/crawl/preview calls fake runner', async () => {
+  const tracker = makeResultTracker();
+  const { response } = await withServer({
+    runner: tracker.run.bind(tracker),
+    path: '/api/v1/crawl/preview',
+    method: 'POST',
+    body: JSON.stringify({
+      urls: ['https://example.com/article'],
+      query: 'news',
+    }),
+  });
+  assert.equal(response.status, 200);
+  const payload = await response.json();
+  assert.equal(payload.ok, true);
+  assert.equal(typeof payload.result, 'object');
+  assert.equal(tracker.lastArgs.maxPages, 1);
+  assert.equal(tracker.lastArgs.maxDepth, 0);
+  assert.equal(tracker.lastArgs.scrapeContent, true);
+  assert.equal(tracker.lastArgs.grabComments, false);
+});
+
+test('POST /api/v1/crawl/run validates request', async () => {
+  const tracker = makeResultTracker();
+  const { response } = await withServer({
+    runner: tracker.run.bind(tracker),
+    path: '/api/v1/crawl/run',
+    method: 'POST',
+    body: JSON.stringify({
+      urls: ['https://example.com/article'],
+    }),
+  });
+  assert.equal(response.status, 200);
+  const payload = await response.json();
+  assert.equal(payload.ok, true);
+  assert.equal(Array.isArray(tracker.lastArgs.urls), true);
+});
+
+test('rejects invalid JSON', async () => {
+  const { response } = await withServer({
+    runner: async () => ({}),
+    path: '/api/v1/crawl/run',
+    method: 'POST',
+    body: '{invalid-json',
+  });
+  assert.equal(response.status, 400);
+  const payload = await response.json();
+  assert.equal(payload.ok, false);
+  assert.equal(payload.error.code, 'INVALID_REQUEST');
+});
+
+test('rejects large payload', async () => {
+  const payload = {
+    query: 'x'.repeat(120),
+    urls: ['https://example.com'],
+  };
+  const { response } = await withServer({
+    runner: async () => ({}),
+    path: '/api/v1/crawl/run',
+    method: 'POST',
+    body: JSON.stringify(payload),
+    options: {
+      maxRequestBytes: 10,
+    },
+  });
+  assert.equal(response.status, 413);
+  const json = await response.json();
+  assert.equal(json.ok, false);
+  assert.equal(json.error.code, 'PAYLOAD_TOO_LARGE');
+});
+
+test('rejects unknown route', async () => {
+  const { response } = await withServer({
+    runner: async () => ({}),
+    path: '/unknown',
+  });
+  assert.equal(response.status, 404);
+  const payload = await response.json();
+  assert.equal(payload.ok, false);
+  assert.equal(payload.error.code, 'NOT_FOUND');
+});
+
+test('optional API key rejects missing key', async () => {
+  const tracker = makeResultTracker();
+  const { response } = await withServer({
+    runner: tracker.run.bind(tracker),
+    path: '/api/v1/crawl/preview',
+    method: 'POST',
+    body: JSON.stringify({ urls: ['https://example.com/article'] }),
+    options: {
+      requireApiKey: true,
+      apiKey: 'abc',
+    },
+  });
+  assert.equal(response.status, 401);
+  const payload = await response.json();
+  assert.equal(payload.error.code, 'UNAUTHORIZED');
+});
+
+test('optional API key accepts correct key', async () => {
+  const tracker = makeResultTracker();
+  const { response } = await withServer({
+    runner: tracker.run.bind(tracker),
+    path: '/api/v1/crawl/preview',
+    method: 'POST',
+    body: JSON.stringify({ urls: ['https://example.com/article'] }),
+    options: {
+      requireApiKey: true,
+      apiKey: 'abc',
+      apiKeyHeader: {
+        'x-opencrawler-api-key': 'abc',
+      },
+    },
+  });
+  assert.equal(response.status, 200);
+  const payload = await response.json();
+  assert.equal(payload.ok, true);
+  assert.equal(tracker.lastArgs.scrapeContent, true);
+});

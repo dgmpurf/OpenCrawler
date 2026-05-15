@@ -10,6 +10,9 @@ dist/
 build/
 out/
 target/
+crawl_output/
+universal-skeletons.json
+template-signatures.json
 coverage/
 .cache/
 .gradle/

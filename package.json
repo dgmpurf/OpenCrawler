@@ -1,4 +1,4 @@
-{
+﻿{
   "name": "openclaw",
   "version": "2026.5.12-beta.1",
   "description": "Multi-channel AI gateway with extensible messaging integrations",
@@ -1361,7 +1361,7 @@
     "canon:enforce": "node scripts/canon.mjs enforce --json",
     "canvas:a2ui:bundle": "node scripts/bundle-a2ui.mjs",
     "changed:lanes": "node scripts/changed-lanes.mjs",
-    "check": "node scripts/check.mjs",
+    "check": "node scripts/check-crawler.mjs",
     "check:architecture": "pnpm check:import-cycles && pnpm check:madge-import-cycles && pnpm check:deprecated-api-usage && pnpm check:deprecated-jsdoc",
     "check:base-config-schema": "node --import tsx scripts/generate-base-config-schema.ts --check",
     "check:bundled-channel-config-metadata": "node --import tsx scripts/generate-bundled-channel-config-metadata.ts --check",
@@ -1566,8 +1566,8 @@
     "rtt": "node --import tsx scripts/rtt.ts",
     "runtime-sidecars:check": "node --import tsx scripts/generate-runtime-sidecar-paths-baseline.ts --check",
     "runtime-sidecars:gen": "node --import tsx scripts/generate-runtime-sidecar-paths-baseline.ts --write",
-    "start": "node scripts/run-node.mjs",
-    "test": "node scripts/test-projects.mjs",
+    "start": "node src/cli/main.mjs",
+    "test": "node --test test/security.test.mjs test/fetcher.test.mjs test/rate-limit.test.mjs test/robots.test.mjs test/adapters.registry.test.mjs test/adapters.comments.test.mjs test/profile-loader.test.mjs test/selector-engine.test.mjs test/change-detector.test.mjs test/signature-store.test.mjs test/the-paper.adapter.test.mjs test/jiemian.adapter.test.mjs test/api.validation.test.mjs test/api.server.test.mjs",
     "test:all": "pnpm lint && pnpm build && pnpm test && pnpm test:e2e && pnpm test:live && pnpm test:docker:all",
     "test:auth:compat": "node scripts/run-vitest.mjs run --config test/vitest/vitest.gateway.config.ts src/gateway/server.auth.compat-baseline.test.ts src/gateway/client.test.ts src/gateway/reconnect-gating.test.ts src/gateway/protocol/connect-error-details.test.ts",
     "test:build:singleton": "node scripts/test-built-plugin-singleton.mjs",
@@ -1842,3 +1842,5 @@
   },
   "packageManager": "pnpm@11.1.0+sha512.0c44e842e5686b2c061a81adda8b2258bd8818e9704b2cf2c63d56b931a7b2e910092e085027003b96ca3911ab56a07f6df5abaed2be9925034cdd686a535b14"
 }
+
+
