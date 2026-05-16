@@ -7,6 +7,7 @@ import { loadUrlList } from '../core/fetcher.mjs';
 import { buildRunOutputs } from '../core/output.mjs';
 import { DEFAULT_REQUEST_TIMEOUT_MS } from '../core/retry.mjs';
 import { BILI_DEFAULT_COMMENT_RETRIES, BILI_DEFAULT_COMMENT_RETRY_DELAY_MS } from '../adapters/bilibili.mjs';
+import { createJobRunner } from '../jobs/job-runner.mjs';
 import { runCrawl } from './crawl-runner.mjs';
 import { loadUniversalSkeletonCatalog, saveUniversalSkeletonCatalog } from '../parser/skeleton-store.mjs';
 import { loadSignatureStore, saveSignatureStore } from '../parser/signature-store.mjs';
@@ -14,6 +15,7 @@ import { searchSeedByDuckduckgo } from '../search/duckduckgo.mjs';
 import { extractLinksFromText, normalizeDomain, shouldVisit } from '../utils/url.mjs';
 import { truncateText } from '../utils/text.mjs';
 import { dedupeComments } from '../utils/comments.mjs';
+import { createLocalStore } from '../storage/local-store.mjs';
 
 const DEFAULT_USER_AGENT =
   'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/122.0.0.0 Safari/537.36';
@@ -24,6 +26,9 @@ function parseServeArgs(argv) {
   const out = {
     host: process.env.OPENCRAWLER_API_HOST || '127.0.0.1',
     port: Number.parseInt(process.env.OPENCRAWLER_API_PORT || '8787', 10),
+    dataDir: process.env.OPENCRAWLER_DATA_DIR || 'data',
+    jobConcurrency: Number.parseInt(process.env.OPENCRAWLER_JOB_MAX_CONCURRENCY || '1', 10),
+    jobMemoryLimit: Number.parseInt(process.env.OPENCRAWLER_JOB_MAX_IN_MEMORY || '200', 10),
     requireApiKey: (() => {
       const raw = String(process.env.OPENCRAWLER_REQUIRE_API_KEY || '').trim().toLowerCase();
       return ['1', 'true', 'on', 'yes'].includes(raw);
@@ -45,12 +50,30 @@ function parseServeArgs(argv) {
       }
       continue;
     }
+    if (arg === '--job-concurrency') {
+      const parsed = Number.parseInt(argv[++i] || `${out.jobConcurrency}`, 10);
+      if (Number.isFinite(parsed) && parsed > 0) {
+        out.jobConcurrency = parsed;
+      }
+      continue;
+    }
+    if (arg === '--job-memory-limit') {
+      const parsed = Number.parseInt(argv[++i] || `${out.jobMemoryLimit}`, 10);
+      if (Number.isFinite(parsed) && parsed > 0) {
+        out.jobMemoryLimit = parsed;
+      }
+      continue;
+    }
     if (arg === '--require-api-key') {
       out.requireApiKey = true;
       continue;
     }
     if (arg === '--api-key') {
       out.apiKey = argv[++i] || '';
+      continue;
+    }
+    if (arg === '--data-dir') {
+      out.dataDir = argv[++i] || out.dataDir;
       continue;
     }
     if (!arg.startsWith('--')) {
@@ -63,21 +86,34 @@ function parseServeArgs(argv) {
 
 async function runServe(argv) {
   const serveOptions = parseServeArgs(argv);
+  const storage = createLocalStore({ dataDir: serveOptions.dataDir });
+  const jobRunner = createJobRunner({
+    runner: runCrawl,
+    storage,
+    logger: console,
+    maxConcurrency: Number.isFinite(serveOptions.jobConcurrency) && serveOptions.jobConcurrency > 0 ? serveOptions.jobConcurrency : 1,
+    maxJobsInMemory: Number.isFinite(serveOptions.jobMemoryLimit) && serveOptions.jobMemoryLimit > 0 ? serveOptions.jobMemoryLimit : 200,
+  });
+  jobRunner.start();
   const server = await createApiServer({
     host: serveOptions.host,
     port: serveOptions.port,
     runner: runCrawl,
+    jobRunner,
+    storage,
     adapters: getAdapters(),
     logger: console,
     maxRequestBytes: serveOptions.maxRequestBytes,
     requireApiKey: serveOptions.requireApiKey,
     apiKey: serveOptions.apiKey,
+    dataDir: serveOptions.dataDir,
   });
 
   console.log(`OpenCrawler API server running on http://${server.host}:${server.port}`);
   console.log('Use Ctrl+C to stop.');
 
   const shutdown = async () => {
+    await jobRunner.stop();
     await server.close();
     process.exit(0);
   };
@@ -111,6 +147,8 @@ function parseArgs(argv) {
     dedupeComments: true,
     userAgent: process.env.CRAWLER_USER_AGENT || DEFAULT_USER_AGENT,
     useDeepSeekFallback: true,
+    dataDir: process.env.OPENCRAWLER_DATA_DIR || 'data',
+    save: false,
   };
 
   for (let i = 0; i < argv.length; i += 1) {
@@ -222,6 +260,14 @@ function parseArgs(argv) {
       args.useDeepSeekFallback = false;
       continue;
     }
+    if (arg === '--data-dir') {
+      args.dataDir = argv[++i] || args.dataDir;
+      continue;
+    }
+    if (arg === '--save') {
+      args.save = true;
+      continue;
+    }
     if (!arg.startsWith('--') && !args.query) {
       args.query = arg;
       continue;
@@ -307,6 +353,10 @@ function printUsage() {
     '  --comment-retries        comment request retries, default 3',
     '  --comment-retry-delay-ms comment request retry delay, default 800ms',
     '  --no-deepseek           disable DeepSeek repair for generic extraction',
+    '  --data-dir              run storage directory, default data',
+    '  --job-concurrency       async job runner concurrency, default 1',
+    '  --job-memory-limit      async job runner max in-memory jobs, default 200',
+    '  --save                  save crawl result to local data storage',
     '',
     'Examples:',
     '  node src/cli/main.mjs --url "https://www.bilibili.com/video/BV1..." --comment-pages 10',
@@ -480,6 +530,8 @@ async function run() {
   const seen = new Set();
   const results = [];
   const shouldScrapeContent = !isContentOnlyDisabled(args);
+  const startedAt = new Date().toISOString();
+  const usedAdapterIds = new Set();
 
   while (queue.length > 0 && results.length < args.maxPages) {
     const job = queue.shift();
@@ -494,6 +546,10 @@ async function run() {
       let record = null;
 
       if (shouldScrapeContent) {
+        const adapter = findAdapter(sourceUrl);
+        if (adapter?.id) {
+          usedAdapterIds.add(adapter.id);
+        }
         const extracted = await extractByAdapter(sourceUrl, args, universalCatalog, touchedSkeletons, {
           signatureStore,
           touchedSignatures,
@@ -550,16 +606,32 @@ async function run() {
     await saveSignatureStore(signatureStorePath, signatureStore);
   }
 
+  const finishedAt = new Date().toISOString();
+  const total = results.length;
+  const succeeded = results.filter((item) => item && !item.error).length;
+  const failed = results.filter((item) => item?.error).length;
+  const skipped = results.filter((item) => item?.skipped).length;
   const summary = {
     query: args.query,
     mode: args.mode,
     onlyComments: args.onlyComments,
-    startedAt: new Date().toISOString(),
+    startedAt,
     maxPages: args.maxPages,
     maxDepth: args.maxDepth,
-    total: results.length,
+    finishedAt,
+    durationMs: Math.max(0, new Date(finishedAt).getTime() - new Date(startedAt).getTime()),
+    total,
+    succeeded,
+    failed,
+    skipped,
+    adapters: [...usedAdapterIds],
     items: results,
   };
+  if (args.save) {
+    const storage = createLocalStore({ dataDir: args.dataDir });
+    const { runId } = await storage.saveRun(summary);
+    summary.runId = runId;
+  }
 
   const output = await buildRunOutputs({
     query: args.query,
@@ -567,6 +639,9 @@ async function run() {
     startedAt: summary.startedAt,
     payload: summary,
   });
+  if (args.save && summary.runId) {
+    console.log(`Saved run: ${summary.runId}`);
+  }
   console.log(`Done. Results written to:\n${output.jsonPath}\n${output.mdPath}`);
 }
 

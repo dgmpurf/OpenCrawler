@@ -11,10 +11,12 @@ import { searchSeedByDuckduckgo } from '../search/duckduckgo.mjs';
 import { extractLinksFromText, normalizeDomain, shouldVisit } from '../utils/url.mjs';
 import { truncateText } from '../utils/text.mjs';
 import { dedupeComments } from '../utils/comments.mjs';
+import { createRunId } from '../storage/run-id.mjs';
 
 const DEFAULT_USER_AGENT =
   'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/122.0.0.0 Safari/537.36';
 const wait = (ms) => new Promise((resolve) => setTimeout(resolve, ms));
+const DEFAULT_CANCELLATION = 'Crawl cancelled.';
 
 function toPositiveInteger(value, fallback, min = 0) {
   const num = Number.parseInt(String(value), 10);
@@ -147,6 +149,25 @@ function isContentOnlyDisabled(args) {
   return args.onlyComments || args.mode === 'bilibili-comment';
 }
 
+function createCancellationError(message = DEFAULT_CANCELLATION) {
+  const error = new Error(message);
+  error.code = 'CANCELLED';
+  return error;
+}
+
+function isCancellation(error) {
+  if (!error) {
+    return false;
+  }
+  return error.code === 'CANCELLED' || error.name === 'AbortError';
+}
+
+function throwIfCancelled(signal) {
+  if (signal?.aborted) {
+    throw createCancellationError();
+  }
+}
+
 function getSignatureKey(rawUrl) {
   try {
     return new URL(rawUrl).hostname.replace(/^www\./, '');
@@ -183,6 +204,8 @@ export async function runCrawl(rawArgs = {}, options = {}) {
   const args = normalizeCrawlArgs(rawArgs);
   const logger = options.logger || console;
   const writeOutput = options.writeOutput !== false;
+  const storage = options.storage || null;
+  const signal = options.signal || null;
 
   const allowedDomains = args.allowedDomains.map(normalizeDomain);
   const isUniversalMode = args.mode !== 'bilibili-comment';
@@ -237,8 +260,15 @@ export async function runCrawl(rawArgs = {}, options = {}) {
   const seen = new Set();
   const results = [];
   const shouldScrapeContent = !isContentOnlyDisabled(args) && args.scrapeContent !== false;
+  const usedAdapterIds = new Set();
+  const startedAt = new Date().toISOString();
+  let cancelled = false;
+  let cancellationError = null;
+  let skippedFromCancellation = 0;
 
   while (queue.length > 0 && results.length < args.maxPages) {
+    throwIfCancelled(signal);
+
     const job = queue.shift();
     if (seen.has(job.url)) {
       continue;
@@ -261,8 +291,14 @@ export async function runCrawl(rawArgs = {}, options = {}) {
             touchedSignatures,
             signatureStorePath,
             signatureKey: signatureStore ? getSignatureKey(sourceUrl) : null,
+            signal,
           },
         );
+        const adapter = findAdapter(sourceUrl);
+        if (adapter?.id) {
+          usedAdapterIds.add(adapter.id);
+        }
+
         if (!extracted) {
           results.push(buildErrorRecord(sourceUrl, job, 'No adapter available for content extraction.'));
           continue;
@@ -277,16 +313,19 @@ export async function runCrawl(rawArgs = {}, options = {}) {
         record = buildBaseRecord(job.url, job);
       }
 
-      const commentPack = await appendComments(sourceUrl, args);
+      const commentPack = await appendComments(sourceUrl, args, { signal });
       if (commentPack) {
         record.comments = commentPack;
       }
       results.push(record);
 
+      throwIfCancelled(signal);
+
       if (!shouldScrapeContent) {
         continue;
       }
 
+      throwIfCancelled(signal);
       if (job.depth < args.maxDepth && results.length < args.maxPages) {
         const links = extractLinksFromText(record.text || '');
         for (const link of links) {
@@ -300,10 +339,26 @@ export async function runCrawl(rawArgs = {}, options = {}) {
         }
       }
     } catch (error) {
+      if (isCancellation(error)) {
+        cancelled = true;
+        cancellationError = error;
+        break;
+      }
       results.push(buildErrorRecord(job.url, job, error?.message || String(error)));
     }
 
-    await wait(args.delayMs);
+    throwIfCancelled(signal);
+    if (args.delayMs > 0 && queue.length > 0 && results.length < args.maxPages) {
+      await wait(args.delayMs);
+    }
+  }
+
+  if (signal?.aborted || cancelled) {
+    cancelled = true;
+    if (signal?.aborted && !cancellationError) {
+      cancellationError = createCancellationError();
+    }
+    skippedFromCancellation = queue.length;
   }
 
   if (isUniversalMode && universalCatalog && touchedSkeletons && touchedSkeletons.size > 0) {
@@ -313,18 +368,57 @@ export async function runCrawl(rawArgs = {}, options = {}) {
     await saveSignatureStore(signatureStorePath, signatureStore);
   }
 
+  const finishedAt = new Date().toISOString();
+  const baseSuccess = results.filter((item) => item && !item.error).length;
+  const baseFailed = results.filter((item) => item?.error).length;
+  const skipped = skippedFromCancellation + results.filter((item) => item?.skipped).length;
+  const total = results.length + skipped;
+  const succeeded = baseSuccess;
+  const failed = baseFailed;
   const summary = buildRunOutputPayload({
     query: args.query,
     mode: args.mode,
     onlyComments: args.onlyComments,
-    startedAt: new Date().toISOString(),
+    startedAt,
     maxPages: args.maxPages,
     maxDepth: args.maxDepth,
     items: results,
+    total,
   });
+  const durationMs = Math.max(0, new Date(finishedAt).getTime() - new Date(startedAt).getTime());
+  const runId = storage ? (rawArgs.runId || createRunId()) : undefined;
+  const finalSummary = {
+    ...summary,
+    cancelled,
+    cancelError: cancellationError ? cancellationError.message : null,
+    runId,
+    finishedAt,
+    durationMs,
+    total,
+    succeeded,
+    failed,
+    skipped,
+    adapters: [...usedAdapterIds],
+    query: args.query || '',
+  };
+
+  if (storage) {
+    await storage.appendRunEvent(runId, {
+      type: 'crawl.started',
+      startedAt,
+      maxPages: args.maxPages,
+      maxDepth: args.maxDepth,
+    });
+    await storage.saveRun(finalSummary);
+    await storage.appendRunEvent(runId, {
+      type: 'crawl.finished',
+      durationMs,
+      finishedAt,
+    });
+  }
 
   if (!writeOutput) {
-    return summary;
+    return finalSummary;
   }
 
   const output = await buildRunOutputs({
@@ -335,7 +429,7 @@ export async function runCrawl(rawArgs = {}, options = {}) {
   });
 
   return {
-    ...summary,
+    ...finalSummary,
     output,
     outputDir: args.outputDir,
   };

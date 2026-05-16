@@ -110,6 +110,7 @@ curl -s http://127.0.0.1:8787/api/v1/crawl/run \
   -H "Content-Type: application/json" \
   -d '{
     "urls": ["https://example.com"],
+    "save": true,
     "maxPages": 1,
     "maxDepth": 0,
     "scrapeContent": true,
@@ -117,11 +118,95 @@ curl -s http://127.0.0.1:8787/api/v1/crawl/run \
   }'
 ```
 
+When `save` is set to `true`, the response includes a `runId` that can be passed to run-inspection endpoints.
+
 Notes:
 - Local development defaults run with no required API key.
 - Bind to `127.0.0.1` unless intentionally exposing the service.
 - Enable API key auth with `OPENCRAWLER_REQUIRE_API_KEY=true` and `OPENCRAWLER_API_KEY`.
 - No login, captcha bypass, proxy rotation, or private-data scraping is supported.
+
+## Local result storage
+
+OpenCrawler can persist crawl results to local JSON/JSONL files.
+
+- Runs are stored under `data/runs/<runId>/`.
+- Storage is local-only and does not require a database.
+- Each successful crawl receives a deterministic-safe `runId`.
+- `result.json` stores the full crawl summary and extracted items.
+- `items.jsonl` stores item-level records.
+- `errors.jsonl` stores item-level errors.
+- `events.jsonl` stores lifecycle events (currently used by the local runner for start/finish hooks).
+- `metadata.json` stores the run-level metadata index.
+- `data/` is ignored by git for local workspace safety.
+
+Example:
+
+```bash
+node src/cli/main.mjs --url https://example.com --save
+```
+
+List saved runs:
+
+```bash
+curl http://127.0.0.1:8787/api/v1/runs
+```
+
+Load one saved run:
+
+```bash
+curl http://127.0.0.1:8787/api/v1/runs/<runId>
+```
+
+## Async crawl jobs
+
+OpenCrawler supports asynchronous job-based crawl execution through the API.
+
+- `POST /api/v1/crawl/jobs` submits a job.
+- `GET /api/v1/jobs` lists jobs.
+- `GET /api/v1/jobs/:jobId` gets status.
+- `GET /api/v1/jobs/:jobId/result` gets crawl result after completion.
+- `POST /api/v1/jobs/:jobId/cancel` requests cancellation.
+
+Notes:
+
+- `/api/v1/crawl/run` is kept for quick synchronous requests.
+- Job states are stored in memory and not persisted across server restarts.
+- Job cancellation is cooperative.
+- Use `save: true` in the request body to persist completed crawl results.
+
+Submit job:
+
+```bash
+curl -s http://127.0.0.1:8787/api/v1/crawl/jobs \
+  -H "Content-Type: application/json" \
+  -d '{
+    "urls": ["https://example.com"],
+    "maxPages": 5,
+    "maxDepth": 1,
+    "scrapeContent": true,
+    "grabComments": false,
+    "save": true
+  }'
+```
+
+Check status:
+
+```bash
+curl http://127.0.0.1:8787/api/v1/jobs/<jobId>
+```
+
+Get result:
+
+```bash
+curl http://127.0.0.1:8787/api/v1/jobs/<jobId>/result
+```
+
+Cancel job:
+
+```bash
+curl -X POST http://127.0.0.1:8787/api/v1/jobs/<jobId>/cancel
+```
 
 ## Template profiles and change detection
 

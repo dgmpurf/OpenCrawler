@@ -64,6 +64,7 @@ export function normalizeCrawlRequest(body = {}) {
     onlyComments: normalizeBoolean(raw.onlyComments, false),
     useRobots: normalizeBoolean(raw.useRobots, false),
     useTemplateRepair: normalizeBoolean(raw.useTemplateRepair, false),
+    save: normalizeBoolean(raw.save, false),
   };
 }
 
@@ -147,6 +148,14 @@ export function validateCrawlRequest(body) {
         };
       }
     }
+  }
+
+  if (body.save !== undefined && typeof body.save !== 'boolean') {
+    return {
+      ok: false,
+      error: 'Field "save" must be a boolean when provided.',
+      value: null,
+    };
   }
 
   const normalized = normalizeCrawlRequest(body);

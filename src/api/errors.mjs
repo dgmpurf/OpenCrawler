@@ -31,6 +31,10 @@ export function payloadTooLarge(message) {
   return createApiError(413, 'PAYLOAD_TOO_LARGE', String(message || 'Request payload too large.'));
 }
 
+export function jobNotFinished(message) {
+  return createApiError(409, 'JOB_NOT_FINISHED', String(message || 'Job is not finished.'));
+}
+
 export function internalError(message) {
   return createApiError(500, 'INTERNAL_ERROR', String(message || 'Internal server error.'));
 }
