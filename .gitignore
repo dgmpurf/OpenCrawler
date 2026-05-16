@@ -12,6 +12,7 @@ out/
 target/
 crawl_output/
 data/
+exports/
 universal-skeletons.json
 template-signatures.json
 coverage/

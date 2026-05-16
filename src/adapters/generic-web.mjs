@@ -16,6 +16,7 @@ import { buildPageSignature, detectTemplateChange } from '../parser/change-detec
 import { getSignature, updateSignature } from '../parser/signature-store.mjs';
 import { extractArticleByProfile, normalizeExtractedArticle } from '../parser/selector-engine.mjs';
 import { loadDefaultProfile } from '../parser/profile-loader.mjs';
+import { TASK_DETAIL, TASK_GENERIC_WEB } from './task-types.mjs';
 
 const GENERIC_CONTENT_LIMIT = 12000;
 const DEEPSEEK_API_URL = (process.env.DEEPSEEK_BASE_URL ?? 'https://api.deepseek.com/v1/chat/completions').replace(/\/$/, '');
@@ -357,9 +358,39 @@ function normalizeTextLength(rawText, maxChars) {
   return sanitizeText(rawText).slice(0, maxChars);
 }
 
+const genericWebCapabilities = {
+  search: false,
+  detail: true,
+  creator: false,
+  comments: false,
+  nestedComments: false,
+  feed: false,
+  sitemap: false,
+  genericWeb: true,
+  mock: false,
+  publicMode: true,
+  officialApiPlanned: false,
+  realModeAvailable: false,
+  realModeEnabled: false,
+  requiresCredentials: false,
+};
+
 export const genericWebAdapter = {
   id: 'generic-web',
   name: 'Generic Web',
+  displayName: 'Generic Web',
+  mode: 'public',
+  supportedTasks: [TASK_GENERIC_WEB, TASK_DETAIL],
+  safetyStatus: {
+    publicWebOnly: true,
+    noLogin: true,
+    noCookies: true,
+    noCaptchaBypass: true,
+    noProxyRotation: true,
+    noPrivateNetworkAccess: true,
+    notes: ['Public HTTP/HTML content extraction only.'],
+  },
+  capabilities: genericWebCapabilities,
   matchUrl,
   extractContent: (url, context) => extractGenericContent(url, context),
 };

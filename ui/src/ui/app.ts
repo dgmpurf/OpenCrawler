@@ -106,6 +106,7 @@ import type {
   ConfigSnapshot,
   ConfigUiHints,
   ChatModelOverride,
+  CrawlerStartResult,
   CronJob,
   CronRunLogEntry,
   CronStatus,
@@ -200,6 +201,10 @@ export class OpenClawApp extends LitElement {
   @state() allowExternalEmbedUrls = false;
   @state() chatMessageMaxWidth: string | null = null;
   @state() serverVersion: string | null = null;
+  @state() crawlSelectedPlatforms: string[] = ["bilibili"];
+  @state() crawlLoading = false;
+  @state() crawlError: string | null = null;
+  @state() crawlResult: CrawlerStartResult | null = null;
 
   @state() sessionKey = this.settings.sessionKey;
   currentSessionId: string | null = null;

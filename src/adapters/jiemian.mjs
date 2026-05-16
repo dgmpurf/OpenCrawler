@@ -2,6 +2,7 @@ import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 
 import { sanitizeText } from '../utils/text.mjs';
+import { TASK_DETAIL } from './task-types.mjs';
 import { buildPageSignature, detectTemplateChange } from '../parser/change-detector.mjs';
 import { extractArticleByProfile, normalizeExtractedArticle } from '../parser/selector-engine.mjs';
 import { getSignature, updateSignature } from '../parser/signature-store.mjs';
@@ -234,9 +235,40 @@ export async function extractJiemianContent(url, context = {}) {
   };
 }
 
+const jiemianCapabilities = {
+  search: false,
+  detail: true,
+  creator: false,
+  comments: false,
+  nestedComments: false,
+  feed: false,
+  sitemap: false,
+  genericWeb: false,
+  mock: false,
+  publicMode: true,
+  officialApiPlanned: false,
+  realModeAvailable: false,
+  realModeEnabled: false,
+  requiresCredentials: false,
+};
+
 export const jiemianAdapter = {
   id: 'jiemian',
-  name: 'Jiemian / 鐣岄潰鏂伴椈',
+  name: 'Jiemian / 界面新闻',
+  displayName: 'Jiemian / 界面新闻',
+  mode: 'public',
+  supportedTasks: [TASK_DETAIL],
+  safetyStatus: {
+    publicWebOnly: true,
+    noLogin: true,
+    noCookies: true,
+    noCaptchaBypass: true,
+    noProxyRotation: true,
+    noPrivateNetworkAccess: true,
+    notes: ['Article public content extraction only.'],
+  },
+  capabilities: jiemianCapabilities,
   matchUrl,
   extractContent: (url, context) => extractJiemianContent(url, context),
 };
+

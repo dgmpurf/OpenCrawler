@@ -78,6 +78,7 @@ import {
   updateCronJobsFilter,
   updateCronRunsFilter,
 } from "./controllers/cron.ts";
+import { startCrawlPreview } from "./controllers/crawl.ts";
 import { loadDebug, callDebugMethod } from "./controllers/debug.ts";
 import {
   approveDevicePairing,
@@ -163,6 +164,7 @@ import { renderCommandPalette } from "./views/command-palette.ts";
 import { getPresetById } from "./views/config-presets.ts";
 import { renderQuickSettings, type QuickSettingsChannel } from "./views/config-quick.ts";
 import { renderConfig, type ConfigProps } from "./views/config.ts";
+import { renderCrawl } from "./views/crawl.ts";
 import {
   renderCronQuickCreate,
   createDefaultDraft,
@@ -1711,6 +1713,24 @@ export function renderApp(state: AppViewState) {
               onRefresh: () => state.loadOverview({ refresh: true }),
               onNavigate: (tab) => state.setTab(tab as import("./navigation.ts").Tab),
               onRefreshLogs: () => state.loadOverview({ refresh: true }),
+            })
+          : nothing}
+        ${state.tab === "crawl"
+          ? renderCrawl({
+              selectedPlatforms: state.crawlSelectedPlatforms,
+              loading: state.crawlLoading,
+              error: state.crawlError,
+              result: state.crawlResult,
+              onPlatformToggle: (platform, enabled) => {
+                const next = new Set(state.crawlSelectedPlatforms);
+                if (enabled) {
+                  next.add(platform);
+                } else {
+                  next.delete(platform);
+                }
+                state.crawlSelectedPlatforms = [...next];
+              },
+              onStart: () => void startCrawlPreview(state),
             })
           : nothing}
         ${state.tab === "channels"

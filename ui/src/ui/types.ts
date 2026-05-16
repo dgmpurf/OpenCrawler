@@ -710,6 +710,58 @@ export type SkillStatusReport = {
 
 export type StatusSummary = Record<string, unknown>;
 
+export type CrawlerPlatformMetadata = {
+  platform?: string;
+  mode?: string;
+  mock_selectable?: boolean;
+  real_mode_available?: boolean;
+  selectable_for_real?: boolean;
+  official_api_planned?: boolean;
+  [key: string]: unknown;
+};
+
+export type CrawlerRawPost = {
+  id?: string;
+  platform?: string;
+  mode?: string;
+  source?: string;
+  url?: string;
+  title?: string;
+  text?: string;
+  user?: string;
+  author?: string;
+  createdAt?: string;
+  engagement?: Record<string, unknown>;
+  metadata?: CrawlerPlatformMetadata;
+};
+
+export type CrawlerRawComment = {
+  id?: string;
+  commentId?: string;
+  postId?: string;
+  platform?: string;
+  mode?: string;
+  source?: string;
+  url?: string;
+  user?: string;
+  uid?: string;
+  text?: string;
+  createdAt?: string;
+  likes?: number;
+  repliesCount?: number;
+  engagement?: Record<string, unknown>;
+  metadata?: CrawlerPlatformMetadata;
+};
+
+export type CrawlerStartResult = {
+  ok?: boolean;
+  platform?: string;
+  mode?: string;
+  posts?: CrawlerRawPost[];
+  comments?: CrawlerRawComment[];
+  metadata?: CrawlerPlatformMetadata;
+};
+
 export type HealthSnapshot = Record<string, unknown>;
 
 /** Strongly-typed health response from the gateway (richer than HealthSnapshot). */

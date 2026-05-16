@@ -39,6 +39,7 @@ import type {
   PresenceEntry,
   SessionsUsageResult,
   CostUsageSummary,
+  CrawlerStartResult,
   SessionUsageTimeSeries,
   SessionsListResult,
   SessionCompactionCheckpoint,
@@ -86,6 +87,10 @@ export type AppViewState = {
   embedSandboxMode: EmbedSandboxMode;
   allowExternalEmbedUrls: boolean;
   chatMessageMaxWidth?: string | null;
+  crawlSelectedPlatforms: string[];
+  crawlLoading: boolean;
+  crawlError: string | null;
+  crawlResult: CrawlerStartResult | null;
   sessionKey: string;
   chatLoading: boolean;
   chatSending: boolean;

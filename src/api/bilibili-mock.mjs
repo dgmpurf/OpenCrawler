@@ -1,0 +1,151 @@
+const MOCK_COLLECTED_AT = '2026-05-16T00:00:00.000Z';
+
+export const BILIBILI_MOCK_METADATA = Object.freeze({
+  platform: 'bilibili',
+  mode: 'mock',
+  mock_selectable: true,
+  real_mode_available: false,
+  selectable_for_real: false,
+  official_api_planned: true,
+  safety_note: 'Bilibili is currently mock-only. Real official API mode is planned but not enabled.',
+});
+
+const mockPosts = [
+  {
+    id: 'bilibili-mock-post-1',
+    platform: 'bilibili',
+    mode: 'mock',
+    source: 'bilibili',
+    url: 'https://www.bilibili.com/video/BVmock000001',
+    title: 'Mock Bilibili video: crawler milestone walkthrough',
+    text: 'A synthetic public video post used to verify normalized frontend rendering.',
+    user: 'OpenCrawler Mock UP',
+    author: 'OpenCrawler Mock UP',
+    createdAt: '2026-05-16T08:00:00.000Z',
+    engagement: {
+      likes: 128,
+      comments: 3,
+      shares: 12,
+    },
+    metadata: BILIBILI_MOCK_METADATA,
+  },
+  {
+    id: 'bilibili-mock-post-2',
+    platform: 'bilibili',
+    mode: 'mock',
+    source: 'bilibili',
+    url: 'https://www.bilibili.com/video/BVmock000002',
+    title: 'Mock Bilibili video: normalized comments',
+    text: 'A second synthetic post for previewing multiple RawPost rows.',
+    user: 'Mock Data Studio',
+    author: 'Mock Data Studio',
+    createdAt: '2026-05-16T08:05:00.000Z',
+    engagement: {
+      likes: 86,
+      comments: 2,
+      shares: 5,
+    },
+    metadata: BILIBILI_MOCK_METADATA,
+  },
+  {
+    id: 'bilibili-mock-post-3',
+    platform: 'bilibili',
+    mode: 'mock',
+    source: 'bilibili',
+    url: 'https://t.bilibili.com/mock-dynamic-3',
+    title: 'Mock Bilibili dynamic: public comment preview',
+    text: 'A synthetic dynamic post that keeps the preview independent from real credentials.',
+    user: 'Mock Dynamic Account',
+    author: 'Mock Dynamic Account',
+    createdAt: '2026-05-16T08:10:00.000Z',
+    engagement: {
+      likes: 41,
+      comments: 1,
+      shares: 2,
+    },
+    metadata: BILIBILI_MOCK_METADATA,
+  },
+];
+
+const mockComments = [
+  {
+    id: 'bilibili-mock-comment-1',
+    commentId: 'bilibili-mock-comment-1',
+    postId: 'bilibili-mock-post-1',
+    platform: 'bilibili',
+    mode: 'mock',
+    source: 'bilibili',
+    url: 'https://www.bilibili.com/video/BVmock000001',
+    user: 'mock-viewer-a',
+    uid: 'mock-uid-a',
+    text: '这个 mock 评论用于确认前端能显示用户、内容、时间和互动字段。',
+    createdAt: '2026-05-16T08:12:00.000Z',
+    likes: 32,
+    repliesCount: 2,
+    engagement: {
+      likes: 32,
+      repliesCount: 2,
+    },
+    metadata: BILIBILI_MOCK_METADATA,
+  },
+  {
+    id: 'bilibili-mock-comment-2',
+    commentId: 'bilibili-mock-comment-2',
+    postId: 'bilibili-mock-post-1',
+    platform: 'bilibili',
+    mode: 'mock',
+    source: 'bilibili',
+    url: 'https://www.bilibili.com/video/BVmock000001',
+    user: 'mock-viewer-b',
+    uid: 'mock-uid-b',
+    text: 'Mock-only mode is visible, and real official API mode stays disabled.',
+    createdAt: '2026-05-16T08:14:00.000Z',
+    likes: 18,
+    repliesCount: 0,
+    engagement: {
+      likes: 18,
+      repliesCount: 0,
+    },
+    metadata: BILIBILI_MOCK_METADATA,
+  },
+  {
+    id: 'bilibili-mock-comment-3',
+    commentId: 'bilibili-mock-comment-3',
+    postId: 'bilibili-mock-post-3',
+    platform: 'bilibili',
+    mode: 'mock',
+    source: 'bilibili',
+    url: 'https://t.bilibili.com/mock-dynamic-3',
+    user: 'mock-viewer-c',
+    uid: 'mock-uid-c',
+    text: 'This comment proves the normalized RawComment preview path.',
+    createdAt: '2026-05-16T08:18:00.000Z',
+    likes: 9,
+    repliesCount: 1,
+    engagement: {
+      likes: 9,
+      repliesCount: 1,
+    },
+    metadata: BILIBILI_MOCK_METADATA,
+  },
+];
+
+export function createBilibiliMockCrawlResult() {
+  return {
+    ok: true,
+    platform: 'bilibili',
+    mode: 'mock',
+    posts: mockPosts.map((post) => ({ ...post, metadata: { ...BILIBILI_MOCK_METADATA } })),
+    comments: mockComments.map((comment) => ({
+      ...comment,
+      engagement: { ...comment.engagement },
+      metadata: { ...BILIBILI_MOCK_METADATA },
+    })),
+    metadata: {
+      ...BILIBILI_MOCK_METADATA,
+      collectedAt: MOCK_COLLECTED_AT,
+      postCount: mockPosts.length,
+      commentCount: mockComments.length,
+    },
+  };
+}

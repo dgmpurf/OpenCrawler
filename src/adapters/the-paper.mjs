@@ -9,6 +9,7 @@ import { coerceSkeleton, DEFAULT_UNIVERSAL_SKELETON, extractUniversalBySkeleton,
 import { fetchHtml, DEFAULT_MAX_BYTES } from '../core/fetcher.mjs';
 import { loadSiteProfile } from '../parser/profile-loader.mjs';
 import { normalizeAndValidateUrl } from '../core/security.mjs';
+import { TASK_DETAIL } from './task-types.mjs';
 
 const DEFAULT_PAPER_PROFILE_PATH = path.resolve(
   path.dirname(fileURLToPath(import.meta.url)),
@@ -231,9 +232,39 @@ export async function extractThePaperContent(url, context = {}) {
   };
 }
 
+const thePaperCapabilities = {
+  search: false,
+  detail: true,
+  creator: false,
+  comments: false,
+  nestedComments: false,
+  feed: false,
+  sitemap: false,
+  genericWeb: false,
+  mock: false,
+  publicMode: true,
+  officialApiPlanned: false,
+  realModeAvailable: false,
+  realModeEnabled: false,
+  requiresCredentials: false,
+};
+
 export const thePaperAdapter = {
   id: 'the-paper',
-  name: 'The Paper / 婢庢箖鏂伴椈',
+  name: 'The Paper / 澎湃新闻',
+  displayName: 'The Paper / 澎湃新闻',
+  mode: 'public',
+  supportedTasks: [TASK_DETAIL],
+  safetyStatus: {
+    publicWebOnly: true,
+    noLogin: true,
+    noCookies: true,
+    noCaptchaBypass: true,
+    noProxyRotation: true,
+    noPrivateNetworkAccess: true,
+    notes: ['Article public content extraction only.'],
+  },
+  capabilities: thePaperCapabilities,
   matchUrl,
   extractContent: (url, context) => extractThePaperContent(url, context),
 };

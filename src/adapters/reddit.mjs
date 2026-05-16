@@ -2,6 +2,7 @@ import { sanitizeText } from '../utils/text.mjs';
 import { requestJson } from '../core/fetcher.mjs';
 import { pickUserAgent } from '../core/retry.mjs';
 import { normalizeAndValidateUrl } from '../core/security.mjs';
+import { TASK_COMMENTS } from './task-types.mjs';
 
 export const REDDIT_COMMENT_DEPTH_LIMIT = 6;
 
@@ -263,9 +264,39 @@ export async function extractRedditComments(url, args, helpers = {}, context = {
   };
 }
 
+const redditCapabilities = {
+  search: false,
+  detail: false,
+  creator: false,
+  comments: true,
+  nestedComments: true,
+  feed: false,
+  sitemap: false,
+  genericWeb: false,
+  mock: false,
+  publicMode: true,
+  officialApiPlanned: false,
+  realModeAvailable: false,
+  realModeEnabled: false,
+  requiresCredentials: false,
+};
+
 export const redditAdapter = {
   id: 'reddit',
   name: 'Reddit',
+  displayName: 'Reddit',
+  mode: 'public',
+  supportedTasks: [TASK_COMMENTS],
+  safetyStatus: {
+    publicWebOnly: true,
+    noLogin: true,
+    noCookies: true,
+    noCaptchaBypass: true,
+    noProxyRotation: true,
+    noPrivateNetworkAccess: true,
+    notes: ['Public JSON endpoints only.'],
+  },
+  capabilities: redditCapabilities,
   matchUrl,
   extractComments: (url, args, helpers, context) => extractRedditComments(url, args, helpers, context),
 };

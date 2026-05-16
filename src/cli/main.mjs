@@ -1,4 +1,5 @@
 #!/usr/bin/env node
+import { readFile } from 'node:fs/promises';
 import path from 'node:path';
 
 import { createApiServer } from '../api/server.mjs';
@@ -16,6 +17,9 @@ import { extractLinksFromText, normalizeDomain, shouldVisit } from '../utils/url
 import { truncateText } from '../utils/text.mjs';
 import { dedupeComments } from '../utils/comments.mjs';
 import { createLocalStore } from '../storage/local-store.mjs';
+import { defaultTools } from '../tools/default-tools.mjs';
+import { invokeToolDefinition } from '../tools/registry.mjs';
+import { createAgentRuntime } from '../agent/agent-runtime.mjs';
 
 const DEFAULT_USER_AGENT =
   'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/122.0.0.0 Safari/537.36';
@@ -119,6 +123,170 @@ async function runServe(argv) {
   };
   process.on('SIGINT', shutdown);
   process.on('SIGTERM', shutdown);
+}
+
+function printTools() {
+  for (const tool of defaultTools) {
+    console.log(tool.manifest.name);
+  }
+}
+
+function parseInvokeArgs(argv) {
+  const out = {
+    toolName: argv[0] || '',
+    inputJson: '',
+    inputFile: '',
+    dataDir: process.env.OPENCRAWLER_DATA_DIR || 'data',
+    exportDir: process.env.OPENCRAWLER_EXPORT_DIR || 'exports',
+  };
+
+  for (let i = 1; i < argv.length; i += 1) {
+    const arg = argv[i];
+    if (arg === '--input-json') {
+      out.inputJson = argv[++i] || '';
+      continue;
+    }
+    if (arg === '--input-file') {
+      out.inputFile = argv[++i] || '';
+      continue;
+    }
+    if (arg === '--data-dir') {
+      out.dataDir = argv[++i] || out.dataDir;
+      continue;
+    }
+    if (arg === '--export-dir') {
+      out.exportDir = argv[++i] || out.exportDir;
+      continue;
+    }
+    throw new Error(`Unsupported invoke argument: ${arg}`);
+  }
+
+  if (!out.toolName) {
+    throw new Error('Please provide a tool name, e.g. invoke opencrawler.run.');
+  }
+  if (!out.inputJson && !out.inputFile) {
+    throw new Error('Please provide --input-json or --input-file.');
+  }
+  return out;
+}
+
+async function readInvokeInput(args) {
+  const raw = args.inputFile ? await readFile(args.inputFile, 'utf8') : args.inputJson;
+  const parsed = JSON.parse(raw || '{}');
+  if (!parsed || typeof parsed !== 'object' || Array.isArray(parsed)) {
+    throw new Error('Tool input must be a JSON object.');
+  }
+  return parsed;
+}
+
+async function runInvoke(argv) {
+  const invokeArgs = parseInvokeArgs(argv);
+  const tool = defaultTools.find((entry) => entry.manifest.name === invokeArgs.toolName);
+  if (!tool) {
+    throw new Error(`Unknown tool: ${invokeArgs.toolName}`);
+  }
+
+  const input = await readInvokeInput(invokeArgs);
+  const storage = createLocalStore({ dataDir: invokeArgs.dataDir });
+  const jobRunner = createJobRunner({
+    runner: runCrawl,
+    storage,
+    logger: console,
+    maxConcurrency: 1,
+    maxJobsInMemory: 200,
+  });
+  const result = await invokeToolDefinition(tool, input, {
+    runner: runCrawl,
+    storage,
+    jobRunner,
+    logger: console,
+    exportDir: invokeArgs.exportDir,
+  });
+  console.log(JSON.stringify(result, null, 2));
+  await jobRunner.stop();
+}
+
+function parseAgentArgs(argv) {
+  const out = {
+    sessionId: '',
+    input: '',
+    dataDir: process.env.OPENCRAWLER_DATA_DIR || 'data',
+    exportDir: process.env.OPENCRAWLER_EXPORT_DIR || 'exports',
+  };
+  const text = [];
+
+  for (let i = 0; i < argv.length; i += 1) {
+    const arg = argv[i];
+    if (arg === '--session-id') {
+      out.sessionId = argv[++i] || '';
+      continue;
+    }
+    if (arg === '--data-dir') {
+      out.dataDir = argv[++i] || out.dataDir;
+      continue;
+    }
+    if (arg === '--export-dir') {
+      out.exportDir = argv[++i] || out.exportDir;
+      continue;
+    }
+    text.push(arg);
+  }
+
+  out.input = text.join(' ').trim();
+  if (!out.input) {
+    throw new Error('Please provide an agent message.');
+  }
+  return out;
+}
+
+async function runAgentCommand(argv) {
+  const agentArgs = parseAgentArgs(argv);
+  const storage = createLocalStore({ dataDir: agentArgs.dataDir });
+  const jobRunner = createJobRunner({
+    runner: runCrawl,
+    storage,
+    logger: console,
+    maxConcurrency: 1,
+    maxJobsInMemory: 200,
+  });
+  const toolRegistry = {
+    getTools: () => defaultTools,
+    getTool: (name) => defaultTools.find((tool) => tool.manifest.name === name) || null,
+    invokeTool: (name, input, context = {}) => {
+      const tool = defaultTools.find((entry) => entry.manifest.name === name);
+      if (!tool) {
+        return {
+          ok: false,
+          tool: name,
+          requestId: context.requestId || '',
+          output: null,
+          error: {
+            code: 'TOOL_NOT_FOUND',
+            message: `Tool not found: ${name}.`,
+          },
+          metadata: {},
+        };
+      }
+      return invokeToolDefinition(tool, input, {
+        runner: runCrawl,
+        storage,
+        jobRunner,
+        logger: console,
+        exportDir: agentArgs.exportDir,
+        ...context,
+      });
+    },
+  };
+  const runtime = createAgentRuntime({
+    toolRegistry,
+    logger: console,
+  });
+  const result = await runtime.runAgent({
+    input: agentArgs.input,
+    sessionId: agentArgs.sessionId,
+  });
+  console.log(result.finalText);
+  await jobRunner.stop();
 }
 
 function parseArgs(argv) {
@@ -329,6 +497,13 @@ function printUsage() {
     '',
     'Run API server:',
     '  node src/cli/main.mjs serve --host 127.0.0.1 --port 8787',
+    '',
+    'Tool service:',
+    '  node src/cli/main.mjs tools',
+    '  node src/cli/main.mjs invoke opencrawler.run --input-json \'{"urls":["https://example.com"],"maxPages":1}\'',
+    '',
+    'Agent runtime:',
+    '  node src/cli/main.mjs agent "帮我抓这个B站视频评论 https://www.bilibili.com/video/BVxxxx"',
     'Options:',
     '  --query                 keyword query, e.g. --query "openclaw" --url "https://..."',
     '  --url                   one or more seed urls (comma separated)',
@@ -463,6 +638,18 @@ async function run() {
   const rawArgs = process.argv.slice(2);
   if (rawArgs[0] === 'serve') {
     await runServe(rawArgs.slice(1));
+    return;
+  }
+  if (rawArgs[0] === 'tools') {
+    printTools();
+    return;
+  }
+  if (rawArgs[0] === 'invoke') {
+    await runInvoke(rawArgs.slice(1));
+    return;
+  }
+  if (rawArgs[0] === 'agent') {
+    await runAgentCommand(rawArgs.slice(1));
     return;
   }
 

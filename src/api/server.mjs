@@ -15,11 +15,20 @@ import {
 } from './errors.mjs';
 import { authorizeRequest } from './auth.mjs';
 import { getAdapters } from '../adapters/registry.mjs';
-import { normalizeCrawlRequest, parseJsonBody, validateCrawlRequest } from './request-validation.mjs';
+import {
+  normalizeCrawlRequest,
+  parseJsonBody,
+  validateCrawlRequest,
+  validateCrawlStartRequest,
+} from './request-validation.mjs';
+import { createBilibiliMockCrawlResult } from './bilibili-mock.mjs';
 import { createLocalStore } from '../storage/local-store.mjs';
 import { isValidRunId } from '../storage/run-id.mjs';
 import { isValidJobId } from '../jobs/job-id.mjs';
 import { isTerminalJobStatus } from '../jobs/job-status.mjs';
+import { defaultTools } from '../tools/default-tools.mjs';
+import { invokeToolDefinition, validateToolManifest } from '../tools/registry.mjs';
+import { createAgentRuntime } from '../agent/agent-runtime.mjs';
 
 const DEFAULT_MAX_REQUEST_BYTES = 1024 * 1024;
 
@@ -53,12 +62,110 @@ function normalizeAdapterRecord(adapter) {
   if (!adapter || typeof adapter !== 'object') {
     return null;
   }
+  const mode = normalizeMode(adapter.mode);
+  const caps = normalizeCapabilityMetadata(adapter.capabilities || {});
+  const safety = normalizeSafety(adapter.safetyStatus || adapter.safety || {});
+
+  const selectableForMock =
+    typeof adapter.selectableForMock === 'boolean'
+      ? adapter.selectableForMock
+      : Boolean(caps.mock || caps.publicMode || mode === 'mock' || mode === 'public' || mode === 'official_api_planned');
+  const selectableForReal =
+    typeof adapter.selectableForReal === 'boolean'
+      ? adapter.selectableForReal
+      : Boolean(caps.realModeAvailable || caps.realModeEnabled);
+
   return {
     id: String(adapter.id || ''),
     name: String(adapter.name || ''),
+    display_name: String(adapter.displayName || adapter.name || ''),
+    mode,
+    status: deriveAdapterStatus(mode, caps),
+    selectable: Boolean(adapter.selectable || selectableForMock || selectableForReal),
+    selectable_for_mock: selectableForMock,
+    selectable_for_real: selectableForReal,
+    real_mode_available: Boolean(caps.realModeAvailable),
+    real_mode_enabled: Boolean(caps.realModeEnabled),
+    official_api_planned: Boolean(caps.officialApiPlanned),
+    requires_credentials: Boolean(caps.requiresCredentials),
+    capabilities: {
+      search: Boolean(caps.search),
+      detail: Boolean(caps.detail),
+      comments: Boolean(caps.comments),
+      nested_comments: Boolean(caps.nestedComments),
+      creator: Boolean(caps.creator),
+      feed: Boolean(caps.feed),
+      sitemap: Boolean(caps.sitemap),
+      generic_web: Boolean(caps.genericWeb),
+      mock: Boolean(caps.mock),
+      public_mode: Boolean(caps.publicMode),
+    },
+    safety: {
+      public_web_only: Boolean(safety.publicWebOnly),
+      no_login: Boolean(safety.noLogin),
+      no_cookies: Boolean(safety.noCookies),
+      no_captcha_bypass: Boolean(safety.noCaptchaBypass),
+      no_proxy_rotation: Boolean(safety.noProxyRotation),
+      no_private_network: Boolean(safety.noPrivateNetworkAccess),
+      notes: safety.notes || [],
+    },
     content: typeof adapter.extractContent === 'function',
     comments: typeof adapter.extractComments === 'function',
   };
+}
+
+function normalizeMode(value) {
+  const candidate = Array.isArray(value) ? value[0] : value;
+  if (typeof candidate === 'string' && candidate.trim()) {
+    return candidate.trim();
+  }
+  return 'public';
+}
+
+function normalizeCapabilityMetadata(value) {
+  return value && typeof value === 'object' ? value : {};
+}
+
+function normalizeSafety(value) {
+  if (value && typeof value === 'object') {
+    return {
+      publicWebOnly: Boolean(value.publicWebOnly),
+      noLogin: Boolean(value.noLogin),
+      noCookies: Boolean(value.noCookies),
+      noCaptchaBypass: Boolean(value.noCaptchaBypass),
+      noProxyRotation: Boolean(value.noProxyRotation),
+      noPrivateNetworkAccess: Boolean(value.noPrivateNetworkAccess),
+      notes: Array.isArray(value.notes) ? value.notes.filter((item) => typeof item === 'string') : [],
+    };
+  }
+  return {
+    publicWebOnly: true,
+    noLogin: true,
+    noCookies: true,
+    noCaptchaBypass: true,
+    noProxyRotation: true,
+    noPrivateNetworkAccess: true,
+    notes: [],
+  };
+}
+
+function deriveAdapterStatus(mode, caps) {
+  if (Boolean(caps?.realModeEnabled)) {
+    return 'real_enabled';
+  }
+  if (Boolean(caps?.mock)) {
+    return 'mock_enabled';
+  }
+  if (Boolean(caps?.publicMode)) {
+    return 'public';
+  }
+  if (mode === 'official_api_planned') {
+    return 'official_api_planned';
+  }
+  if (mode === 'real_disabled') {
+    return 'real_disabled';
+  }
+  return mode || 'public';
 }
 
 function toResultError(error) {
@@ -107,6 +214,29 @@ function mapCrawlRequest(normalized, preview = false) {
   return request;
 }
 
+function normalizeToolRecord(tool) {
+  if (!tool || typeof tool !== 'object') {
+    return null;
+  }
+  validateToolManifest(tool);
+  return tool;
+}
+
+function getToolsSnapshot(tools) {
+  const source = Array.isArray(tools) ? tools : defaultTools;
+  return source.map(normalizeToolRecord).filter(Boolean);
+}
+
+function writeToolErrorResponse(response, status, code, message) {
+  return writeJsonResponse(response, {
+    ok: false,
+    error: {
+      code,
+      message,
+    },
+  }, status);
+}
+
 export async function createApiServer(options = {}) {
   const port = parseApiInt(options.port, parseApiInt(process.env.OPENCRAWLER_API_PORT, 8787));
   const host = options.host || process.env.OPENCRAWLER_API_HOST || '127.0.0.1';
@@ -121,10 +251,46 @@ export async function createApiServer(options = {}) {
   const runner = typeof options.runner === 'function' ? options.runner : null;
   const jobRunner = options.jobRunner || null;
   const logger = options.logger || console;
+  const tools = getToolsSnapshot(options.tools);
   const configuredStorage = options.storage || null;
   const resolveStore = () => configuredStorage || createLocalStore({ dataDir });
+  const toolRegistry = {
+    getTools: () => tools,
+    getTool: (name) => tools.find((tool) => tool.manifest.name === name) || null,
+    invokeTool: (name, input, context = {}) => {
+      const tool = tools.find((entry) => entry.manifest.name === name);
+      if (!tool) {
+        return {
+          ok: false,
+          tool: name,
+          requestId: context.requestId || '',
+          output: null,
+          error: {
+            code: 'TOOL_NOT_FOUND',
+            message: `Tool not found: ${name}.`,
+          },
+          metadata: {},
+        };
+      }
+      return invokeToolDefinition(tool, input, {
+        runner,
+        jobRunner,
+        storage: resolveStore(),
+        logger,
+        exportDir: options.exportDir || process.env.OPENCRAWLER_EXPORT_DIR || 'exports',
+        ...context,
+      });
+    },
+  };
+  const agentRuntime = options.agentRuntime || createAgentRuntime({
+    toolRegistry,
+    sessionStore: options.sessionStore,
+    planner: options.planner,
+    logger,
+    maxToolCalls: parseApiInt(options.agentMaxToolCalls, 3),
+  });
   const version = await readPackageVersion();
-  const adapterList = getAdaptersSnapshot(adapters);
+  const getAdapterList = () => getAdaptersSnapshot(adapters);
 
   function toRunIdRunPath(pathName) {
     if (pathName === '/api/v1/runs') {
@@ -173,11 +339,75 @@ export async function createApiServer(options = {}) {
     }
   }
 
+  function toToolRoute(pathName) {
+    if (!pathName.startsWith('/api/v1/tools')) {
+      return null;
+    }
+    if (pathName === '/api/v1/tools') {
+      return { name: null, action: '' };
+    }
+    if (!pathName.startsWith('/api/v1/tools/')) {
+      return null;
+    }
+
+    const rest = pathName.slice('/api/v1/tools/'.length);
+    const parts = rest.split('/').filter(Boolean);
+    try {
+      return {
+        name: parts.length > 0 ? decodeURIComponent(parts[0]) : '',
+        action: parts[1] || '',
+      };
+    } catch {
+      return {
+        name: '',
+        action: parts[1] || '',
+      };
+    }
+  }
+
+  function toAdapterRoute(pathName) {
+    if (!pathName.startsWith('/api/v1/adapters/')) {
+      return null;
+    }
+    const rest = pathName.slice('/api/v1/adapters/'.length);
+    if (!rest) {
+      return null;
+    }
+    const parts = rest.split('/').filter(Boolean);
+    try {
+      return {
+        id: parts.length > 0 ? decodeURIComponent(parts[0]) : '',
+      };
+    } catch {
+      return {
+        id: '',
+      };
+    }
+  }
+
+  function toAgentSessionRoute(pathName) {
+    if (!pathName.startsWith('/api/v1/agent/sessions/')) {
+      return null;
+    }
+    const rest = pathName.slice('/api/v1/agent/sessions/'.length);
+    if (!rest) {
+      return '';
+    }
+    try {
+      return decodeURIComponent(rest.split('/')[0] || '');
+    } catch {
+      return '';
+    }
+  }
+
   const server = createServer(async (request, response) => {
     const url = new URL(request.url || '/', `http://${host}:${port}`);
     const pathName = stripTrailingSlash(url.pathname || '/');
     const runId = toRunIdRunPath(pathName);
     const jobRoute = toJobRoute(pathName);
+    const toolRoute = toToolRoute(pathName);
+    const adapterRoute = toAdapterRoute(pathName);
+    const agentSessionId = toAgentSessionRoute(pathName);
 
     if (pathName === '/health') {
       if (request.method !== 'GET') {
@@ -197,7 +427,163 @@ export async function createApiServer(options = {}) {
       }
       return writeJsonResponse(response, {
         ok: true,
-        adapters: adapterList,
+        adapters: getAdapterList(),
+      });
+    }
+
+    if (adapterRoute) {
+      const auth = authorizeRequest(request, {
+        requireApiKey,
+        apiKey,
+      });
+      if (!auth.ok) {
+        return writeErrorResponse(response, unauthorized(auth.error));
+      }
+      if (request.method !== 'GET') {
+        return writeErrorResponse(response, methodNotAllowed(`Method ${request.method} is not supported for /api/v1/adapters/${adapterRoute.id}.`));
+      }
+      const adapter = getAdapterList().find((entry) => entry.id === adapterRoute.id);
+      if (!adapter) {
+        return writeJsonResponse(response, {
+          ok: false,
+          error: {
+            code: 'ADAPTER_NOT_FOUND',
+            message: `Adapter not found: ${adapterRoute.id}`,
+          },
+        }, 404);
+      }
+      return writeJsonResponse(response, {
+        ok: true,
+        adapter,
+      });
+    }
+
+    if (pathName === '/api/v1/agent/run' || agentSessionId !== null) {
+      const auth = authorizeRequest(request, {
+        requireApiKey,
+        apiKey,
+      });
+      if (!auth.ok) {
+        return writeErrorResponse(response, unauthorized(auth.error));
+      }
+
+      if (pathName === '/api/v1/agent/run') {
+        if (request.method !== 'POST') {
+          return writeErrorResponse(response, methodNotAllowed(`Method ${request.method} is not supported for ${pathName}.`));
+        }
+
+        const parsedBody = await parseJsonBody(request, maxRequestBytes);
+        if (!parsedBody.ok) {
+          return writeErrorResponse(response, toResultError(parsedBody));
+        }
+        const body = parsedBody.value || {};
+        if (typeof body.input !== 'string' || !body.input.trim()) {
+          return writeErrorResponse(response, badRequest('Field "input" must be a non-empty string.'));
+        }
+
+        const result = await agentRuntime.runAgent({
+          input: body.input,
+          sessionId: typeof body.sessionId === 'string' ? body.sessionId : '',
+          userId: typeof body.userId === 'string' ? body.userId : '',
+          maxToolCalls: parseApiInt(body.maxToolCalls, 3),
+        });
+        if (!result.ok) {
+          return writeErrorResponse(response, badRequest(result.error?.message || 'Agent run failed.'));
+        }
+        return writeJsonResponse(response, {
+          ok: true,
+          result,
+        });
+      }
+
+      if (request.method !== 'GET') {
+        return writeErrorResponse(response, methodNotAllowed(`Method ${request.method} is not supported for ${pathName}.`));
+      }
+
+      try {
+        const session = agentRuntime.getSession(agentSessionId);
+        if (!session) {
+          return writeErrorResponse(response, notFound('Agent session not found.'));
+        }
+        return writeJsonResponse(response, {
+          ok: true,
+          session,
+          messages: agentRuntime.listMessages(agentSessionId, {
+            limit: parseApiInt(url.searchParams.get('limit'), 100),
+          }),
+        });
+      } catch (error) {
+        return writeErrorResponse(response, badRequest(error?.message || 'Invalid sessionId.'));
+      }
+    }
+
+    if (toolRoute) {
+      const auth = authorizeRequest(request, {
+        requireApiKey,
+        apiKey,
+      });
+      if (!auth.ok) {
+        return writeErrorResponse(response, unauthorized(auth.error));
+      }
+
+      if (toolRoute.name === null) {
+        if (request.method !== 'GET') {
+          return writeErrorResponse(response, methodNotAllowed(`Method ${request.method} is not supported for ${pathName}.`));
+        }
+        return writeJsonResponse(response, {
+          ok: true,
+          tools: tools.map((tool) => tool.manifest),
+        });
+      }
+
+      const tool = tools.find((entry) => entry.manifest.name === toolRoute.name);
+      if (!tool) {
+        return writeToolErrorResponse(response, 404, 'TOOL_NOT_FOUND', `Tool not found: ${toolRoute.name}.`);
+      }
+
+      if (!toolRoute.action) {
+        if (request.method !== 'GET') {
+          return writeErrorResponse(response, methodNotAllowed(`Method ${request.method} is not supported for ${pathName}.`));
+        }
+        return writeJsonResponse(response, {
+          ok: true,
+          tool: tool.manifest,
+        });
+      }
+
+      if (toolRoute.action !== 'invoke') {
+        return writeToolErrorResponse(response, 404, 'TOOL_NOT_FOUND', `Tool route not found: ${pathName}.`);
+      }
+      if (request.method !== 'POST') {
+        return writeErrorResponse(response, methodNotAllowed(`Method ${request.method} is not supported for ${pathName}.`));
+      }
+
+      const parsedBody = await parseJsonBody(request, maxRequestBytes);
+      if (!parsedBody.ok) {
+        return writeErrorResponse(response, toResultError(parsedBody));
+      }
+
+      const body = parsedBody.value || {};
+      const result = await invokeToolDefinition(tool, body.input || {}, {
+        runner,
+        jobRunner,
+        storage: resolveStore(),
+        logger,
+        requestId: typeof body.requestId === 'string' ? body.requestId : '',
+        sessionId: typeof body.sessionId === 'string' ? body.sessionId : '',
+        userId: typeof body.userId === 'string' ? body.userId : '',
+        exportDir: options.exportDir || process.env.OPENCRAWLER_EXPORT_DIR || 'exports',
+      });
+
+      if (!result.ok) {
+        const code = result.error?.code || 'TOOL_INVOCATION_FAILED';
+        const status = code === 'INVALID_TOOL_INPUT' ? 400 : code === 'TOOL_NOT_FOUND' ? 404 : 500;
+        return writeToolErrorResponse(response, status, code, result.error?.message || 'Tool invocation failed.');
+      }
+
+      return writeJsonResponse(response, {
+        ok: true,
+        result,
       });
     }
 
@@ -369,6 +755,34 @@ export async function createApiServer(options = {}) {
       return writeErrorResponse(response, methodNotAllowed(`Method ${request.method} is not supported for ${pathName}.`));
     }
 
+    if (pathName === '/api/v1/crawl/start') {
+      if (request.method !== 'POST') {
+        return writeErrorResponse(response, methodNotAllowed(`Method ${request.method} is not supported for ${pathName}.`));
+      }
+
+      const auth = authorizeRequest(request, {
+        requireApiKey,
+        apiKey,
+      });
+      if (!auth.ok) {
+        return writeErrorResponse(response, unauthorized(auth.error));
+      }
+
+      const parsedBody = await parseJsonBody(request, maxRequestBytes);
+      if (!parsedBody.ok) {
+        return writeErrorResponse(response, toResultError(parsedBody));
+      }
+      const checked = validateCrawlStartRequest(parsedBody.value);
+      if (!checked.ok) {
+        return writeErrorResponse(response, badRequest(checked.error));
+      }
+
+      return writeJsonResponse(response, {
+        ok: true,
+        result: createBilibiliMockCrawlResult(),
+      });
+    }
+
     if (pathName === '/api/v1/crawl/preview' || pathName === '/api/v1/crawl/run') {
       if (request.method !== 'POST') {
         return writeErrorResponse(response, methodNotAllowed(`Method ${request.method} is not supported for ${pathName}.`));
@@ -442,7 +856,7 @@ export async function createApiServer(options = {}) {
           return resolve();
         });
       }),
-    adapters: adapterList,
+    adapters: getAdapterList(),
     runner,
   };
 }

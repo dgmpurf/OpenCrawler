@@ -22,13 +22,67 @@ function makeAdapters() {
       id: 'generic-web',
       name: 'Generic Web',
       matchUrl: () => true,
+      displayName: 'Generic Web',
+      mode: 'public',
       extractContent: async () => ({ ok: true }),
+      capabilities: {
+        search: false,
+        detail: true,
+        creator: false,
+        comments: false,
+        nestedComments: false,
+        feed: false,
+        sitemap: false,
+        genericWeb: true,
+        mock: false,
+        publicMode: true,
+        officialApiPlanned: false,
+        realModeAvailable: false,
+        realModeEnabled: false,
+        requiresCredentials: false,
+      },
+      safetyStatus: {
+        publicWebOnly: true,
+        noLogin: true,
+        noCookies: true,
+        noCaptchaBypass: true,
+        noProxyRotation: true,
+        noPrivateNetworkAccess: true,
+        notes: ['Public web'],
+      },
     },
     {
       id: 'bilibili',
       name: 'Bilibili',
+      displayName: 'Bilibili',
+      mode: 'mock',
       matchUrl: () => false,
+      capabilities: {
+        search: false,
+        detail: true,
+        creator: false,
+        comments: true,
+        nestedComments: true,
+        feed: false,
+        sitemap: false,
+        genericWeb: false,
+        mock: true,
+        publicMode: false,
+        officialApiPlanned: true,
+        realModeAvailable: false,
+        realModeEnabled: false,
+        requiresCredentials: false,
+      },
       extractComments: async () => [],
+      safetyStatus: {
+        publicWebOnly: false,
+        noLogin: true,
+        noCookies: true,
+        noCaptchaBypass: true,
+        noProxyRotation: true,
+        noPrivateNetworkAccess: true,
+        notes: ['Mock only'],
+      },
     },
   ];
 }
@@ -80,6 +134,59 @@ test('GET /api/v1/adapters returns adapters', async () => {
   assert.equal(payload.ok, true);
   assert.equal(Array.isArray(payload.adapters), true);
   assert.equal(payload.adapters.some((entry) => entry.id === 'generic-web'), true);
+});
+
+test('GET /api/v1/adapters exposes normalized capability metadata', async () => {
+  const runner = async () => ({});
+  const { response } = await withServer({ runner, path: '/api/v1/adapters' });
+  assert.equal(response.status, 200);
+  const payload = await response.json();
+  assert.equal(payload.ok, true);
+
+  const bilibili = payload.adapters.find((entry) => entry.id === 'bilibili');
+  assert.equal(Boolean(bilibili), true);
+  assert.equal(bilibili.mode, 'mock');
+  assert.equal(bilibili.display_name, 'Bilibili');
+  assert.equal(bilibili.selectable, true);
+  assert.equal(bilibili.selectable_for_mock, true);
+  assert.equal(bilibili.selectable_for_real, false);
+  assert.equal(bilibili.real_mode_available, false);
+  assert.equal(bilibili.real_mode_enabled, false);
+  assert.equal(bilibili.official_api_planned, true);
+  assert.equal(bilibili.requires_credentials, false);
+  assert.equal(bilibili.capabilities.comments, true);
+  assert.equal(bilibili.capabilities.nested_comments, true);
+  assert.equal(bilibili.capabilities.mock, true);
+  assert.equal(bilibili.safety.no_login, true);
+  assert.equal(bilibili.safety.no_cookies, true);
+  assert.equal(bilibili.safety.no_captcha_bypass, true);
+  assert.equal(bilibili.safety.no_proxy_rotation, true);
+});
+
+test('GET /api/v1/adapters/:adapter_id returns one adapter', async () => {
+  const runner = async () => ({});
+  const { response } = await withServer({
+    runner,
+    path: '/api/v1/adapters/bilibili',
+  });
+  assert.equal(response.status, 200);
+  const payload = await response.json();
+  assert.equal(payload.ok, true);
+  assert.equal(payload.adapter.id, 'bilibili');
+  assert.equal(payload.adapter.mode, 'mock');
+});
+
+test('GET /api/v1/adapters/:adapter_id returns ADAPTER_NOT_FOUND', async () => {
+  const runner = async () => ({});
+  const { response } = await withServer({
+    runner,
+    path: '/api/v1/adapters/does-not-exist',
+  });
+  assert.equal(response.status, 404);
+  const payload = await response.json();
+  assert.equal(payload.ok, false);
+  assert.equal(payload.error.code, 'ADAPTER_NOT_FOUND');
+  assert.equal(payload.error.message.includes('Adapter not found'), true);
 });
 
 test('POST /api/v1/crawl/preview calls fake runner', async () => {

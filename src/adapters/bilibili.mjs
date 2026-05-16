@@ -2,6 +2,8 @@ import { sanitizeText } from '../utils/text.mjs';
 import { requestJson } from '../core/fetcher.mjs';
 import { pickUserAgent } from '../core/retry.mjs';
 import { normalizeAndValidateUrl } from '../core/security.mjs';
+import { createBilibiliMockCrawlResult } from '../api/bilibili-mock.mjs';
+import { TASK_COMMENTS, TASK_DETAIL } from './task-types.mjs';
 
 export const BILI_COMMENT_TYPES_VIDEO = [1];
 export const BILI_COMMENT_TYPES_DYNAMIC = [17, 11, 1];
@@ -53,12 +55,12 @@ export function extractBilibiliTarget(rawUrl) {
 
     const pathname = parsed.pathname.replace(/\/+$/, '');
 
-    const videoMatch = pathname.match(/\/video\/(BV[0-9A-Za-z]{6,})/i);
+    const videoMatch = pathname.match(/\/(?:video|list)\/(BV[0-9A-Za-z]{6,})/i);
     if (videoMatch) {
       return { kind: 'video', idType: 'bvid', id: videoMatch[1], url: rawUrl };
     }
 
-    const avMatch = pathname.match(/\/video\/av(\d+)/i);
+    const avMatch = pathname.match(/\/(?:video|av)(av?\d+)/i);
     if (avMatch) {
       return { kind: 'video', idType: 'aid', id: avMatch[1], url: rawUrl };
     }
@@ -114,6 +116,114 @@ export function normalizeBilibiliReply(reply, depth) {
     rpid: typeof reply.rpid === 'number' || typeof reply.rpid === 'string' ? String(reply.rpid) : '',
     level: Number(depth) || 0,
     replies: nestedReplies,
+  };
+}
+
+function normalizeBilibiliMockTarget(input = {}) {
+  const payload = createBilibiliMockCrawlResult();
+  const posts = Array.isArray(payload?.posts) ? payload.posts : [];
+  const inputUrl = typeof input.url === 'string' ? input.url : '';
+  const inputId = typeof input.id === 'string' ? input.id : '';
+
+  if (inputId) {
+    const foundById = posts.find((post) => post.id === inputId);
+    if (foundById) {
+      return foundById;
+    }
+  }
+
+  if (inputUrl) {
+    const exact = posts.find((post) => post.url === inputUrl);
+    if (exact) {
+      return exact;
+    }
+
+    const lower = inputUrl.toLowerCase();
+    const lowered = posts.find((post) => String(post.url || '').toLowerCase() === lower);
+    if (lowered) {
+      return lowered;
+    }
+  }
+
+  return posts[0] || null;
+}
+
+function mockPostToContentResult(post = {}) {
+  return {
+    source: 'bilibili',
+    kind: 'video',
+    url: post.url || '',
+    finalUrl: post.url || '',
+    title: typeof post.title === 'string' ? post.title : '',
+    text: typeof post.text === 'string' ? post.text : '',
+    author: typeof post.author === 'string' ? post.author : '',
+    publishedAt: typeof post.createdAt === 'string' ? post.createdAt : '',
+    status: 200,
+    statusText: 'mock',
+    chars: typeof post.text === 'string' ? post.text.length : 0,
+    quality: 1,
+    metadata: {
+      ...(post.metadata || {}),
+      mode: 'mock',
+      source: 'bilibili',
+      id: post.id,
+      engagement: post.engagement || null,
+    },
+    success: true,
+    error: null,
+    targetId: post.id || null,
+  };
+}
+
+function mockCommentsToCommentResult(targetPostId, targetUrl, comments = [], context = {}) {
+  const filtered = comments.filter((comment) => {
+    if (!comment || typeof comment !== 'object') {
+      return false;
+    }
+    if (targetPostId && comment.postId === targetPostId) {
+      return true;
+    }
+    if (targetUrl && comment.url === targetUrl) {
+      return true;
+    }
+    return false;
+  });
+
+  const normalized = filtered.map((comment) => ({
+    source: 'bilibili',
+    kind: 'comment',
+    text: typeof comment.text === 'string' ? sanitizeText(comment.text) : '',
+    user: typeof comment.user === 'string' ? comment.user : '',
+    uid: typeof comment.uid === 'string' ? comment.uid : '',
+    likes: Number(comment.likes) || 0,
+    repliesCount: Number(comment.repliesCount) || 0,
+    createdAt: typeof comment.createdAt === 'string' ? comment.createdAt : '',
+    rpid: typeof comment.commentId === 'string' ? comment.commentId : '',
+    level: Number(comment.level) || 0,
+    replies: [],
+    metadata: {
+      ...(comment.metadata || {}),
+      mode: 'mock',
+    },
+  }));
+
+  return {
+    source: 'bilibili',
+    kind: 'video',
+    title: '',
+    targetId: {
+      id: targetPostId,
+    },
+    total: filtered.length,
+    pagesFetched: 1,
+    comments: normalized,
+    api: 'mock',
+    success: true,
+    error: null,
+    metadata: {
+      mode: 'mock',
+      ...(context.metadata || {}),
+    },
   };
 }
 
@@ -353,9 +463,80 @@ export async function extractBilibiliComments(url, args, helpers = {}, context =
   return null;
 }
 
+export async function extractBilibiliMockDetail(input = {}, context = {}) {
+  const target = normalizeBilibiliMockTarget(input);
+  if (!target) {
+    return {
+      source: 'bilibili',
+      kind: 'video',
+      url: String(input.url || ''),
+      finalUrl: String(input.url || ''),
+      title: '',
+      text: '',
+      author: '',
+      publishedAt: '',
+      status: 404,
+      statusText: 'mock-not-found',
+      chars: 0,
+      quality: 0,
+      metadata: {
+        mode: 'mock',
+        reason: 'no mock target found',
+        ...((context && context.metadata) || {}),
+      },
+      success: false,
+      error: 'No matching mock Bilibili target found.',
+    };
+  }
+
+  return mockPostToContentResult(target);
+}
+
+export async function extractBilibiliMockComments(input = {}, context = {}) {
+  const payload = createBilibiliMockCrawlResult();
+  const comments = Array.isArray(payload?.comments) ? payload.comments : [];
+  const target = normalizeBilibiliMockTarget(input);
+  const targetPostId = target?.id || String(input.id || '');
+  const targetUrl = target?.url || String(input.url || '');
+
+  return mockCommentsToCommentResult(targetPostId, targetUrl, comments, context);
+}
+
+const bilibiliCapabilities = {
+  search: false,
+  detail: true,
+  creator: false,
+  comments: true,
+  nestedComments: true,
+  feed: false,
+  sitemap: false,
+  genericWeb: false,
+  mock: true,
+  publicMode: false,
+  officialApiPlanned: true,
+  realModeAvailable: false,
+  realModeEnabled: false,
+  requiresCredentials: false,
+};
+
 export const bilibiliAdapter = {
   id: 'bilibili',
   name: 'Bilibili',
+  displayName: 'Bilibili',
+  mode: 'mock',
+  supportedTasks: [TASK_DETAIL, TASK_COMMENTS],
+  safetyStatus: {
+    publicWebOnly: false,
+    noLogin: true,
+    noCookies: true,
+    noCaptchaBypass: true,
+    noProxyRotation: true,
+    noPrivateNetworkAccess: true,
+    notes: ['Mock-first task methods; live comment endpoints remain separate and explicit.'],
+  },
+  capabilities: bilibiliCapabilities,
   matchUrl,
+  detail: (input, context = {}) => extractBilibiliMockDetail(input, context),
+  comments: (input, context = {}) => extractBilibiliMockComments(input, context),
   extractComments: (url, args, helpers, context) => extractBilibiliComments(url, args, helpers, context),
 };

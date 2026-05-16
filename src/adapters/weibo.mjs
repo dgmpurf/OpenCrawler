@@ -2,6 +2,7 @@ import { sanitizeText } from '../utils/text.mjs';
 import { requestJson } from '../core/fetcher.mjs';
 import { pickUserAgent } from '../core/retry.mjs';
 import { normalizeAndValidateUrl } from '../core/security.mjs';
+import { TASK_COMMENTS } from './task-types.mjs';
 
 export function isWeiboHost(hostname) {
   const host = hostname.toLowerCase();
@@ -244,9 +245,39 @@ export async function extractWeiboComments(url, args, helpers = {}, context = {}
   };
 }
 
+const weiboCapabilities = {
+  search: false,
+  detail: false,
+  creator: false,
+  comments: true,
+  nestedComments: true,
+  feed: false,
+  sitemap: false,
+  genericWeb: false,
+  mock: false,
+  publicMode: true,
+  officialApiPlanned: false,
+  realModeAvailable: false,
+  realModeEnabled: false,
+  requiresCredentials: false,
+};
+
 export const weiboAdapter = {
   id: 'weibo',
   name: 'Weibo',
+  displayName: 'Weibo',
+  mode: 'public',
+  supportedTasks: [TASK_COMMENTS],
+  safetyStatus: {
+    publicWebOnly: true,
+    noLogin: true,
+    noCookies: true,
+    noCaptchaBypass: true,
+    noProxyRotation: true,
+    noPrivateNetworkAccess: true,
+    notes: ['Public JSON endpoints only.'],
+  },
+  capabilities: weiboCapabilities,
   matchUrl,
   extractComments: (url, args, helpers, context) => extractWeiboComments(url, args, helpers, context),
 };

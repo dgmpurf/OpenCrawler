@@ -67,6 +67,63 @@ OpenCrawler uses a small adapter contract so each website is handled by one adap
 - A platform adapter can implement content extraction, comment extraction, or both.
 - Adding a new website should add a new adapter module and register it, without changing the main crawler branching logic.
 
+## Adapter capability API
+
+`GET /api/v1/adapters` returns adapter metadata for runtime discovery:
+
+- `id`, `name`, `display_name`
+- `mode`, `status`, `selectable`, `selectable_for_mock`, `selectable_for_real`
+- `real_mode_available`, `real_mode_enabled`, `official_api_planned`, `requires_credentials`
+- normalized `capabilities` and `safety` blocks
+
+`GET /api/v1/adapters/{adapter_id}` returns one adapter detail record.
+
+`ADAPTER_NOT_FOUND` is returned when the adapter id does not exist.
+
+Example:
+
+```bash
+curl http://127.0.0.1:8787/api/v1/adapters/bilibili
+```
+
+This allows frontend, tool, and future Agent runtime callers to discover capabilities
+without hardcoded platform assumptions.
+
+## Platform task model
+
+OpenCrawler now separates crawler behavior by platform task types:
+
+- `search`: keyword-based discovery on a platform.
+- `detail`: extract one or more target detail pages.
+- `comments`: fetch comment trees for a target.
+- `creator`: crawl creator-owned pages and metadata.
+- `feed`: planned.
+- `sitemap`: planned.
+- `generic_web`: default safe public HTML extraction fallback.
+
+Generic web keeps the Firecrawl-like safe public HTTP/HTML path.
+
+Platform adapters now expose capability metadata and are selected by `platform` id or URL before execution.
+
+Current task support:
+
+- Generic web: `generic_web`, `detail`
+- Bilibili: `detail` and `comments` in mock mode
+- Reddit: `comments`
+- Weibo: `comments`
+- The Paper / 澎湃新闻: `detail`
+- Jiemian / 界面新闻: `detail`
+
+Safety and limits:
+
+- No login collection.
+- No cookies or private account scraping.
+- No captcha solving.
+- No proxy rotation or anti-bot evasion.
+- No private data scraping.
+- Real modes are explicit and limited to safe/public or mock behavior.
+- Bilibili real mode is not enabled and remains planned only.
+
 ## Supported adapters
 
 - `generic-web`: public generic web content extraction
@@ -83,6 +140,18 @@ Notes:
 - `jiemian` currently supports public article content only.
 - comment extraction is not implemented for `jiemian` yet.
 - test coverage for this adapter is fixture-based and uses mocked `fetch`.
+
+## Reference projects
+
+OpenCrawler uses external projects as architecture references only:
+
+- Firecrawl is a reference for generic web scrape, crawl, and map workflows.
+- MediaCrawler is a reference for multi-platform social media crawler
+  architecture.
+- OpenCrawler does not copy restricted source code from reference projects.
+- OpenCrawler keeps a public-web-only safety model: no login scraping, captcha
+  bypass, proxy rotation, cookie scraping, anti-bot evasion, or private-data
+  scraping.
 
 ## Local API server
 
@@ -125,6 +194,73 @@ Notes:
 - Bind to `127.0.0.1` unless intentionally exposing the service.
 - Enable API key auth with `OPENCRAWLER_REQUIRE_API_KEY=true` and `OPENCRAWLER_API_KEY`.
 - No login, captcha bypass, proxy rotation, or private-data scraping is supported.
+
+## Tool service
+
+OpenCrawler can also be called as a structured tool service.
+
+- `GET /api/v1/tools` lists tool manifests.
+- `GET /api/v1/tools/<toolName>` returns one manifest.
+- `POST /api/v1/tools/<toolName>/invoke` validates input and invokes the tool.
+- The tool layer does not require an LLM.
+- A future Agent/Gateway should call `/api/v1/tools/:toolName/invoke`.
+- Tools enforce public-web-only safety rules.
+
+List tools from CLI:
+
+```bash
+node src/cli/main.mjs tools
+```
+
+Invoke a tool from CLI:
+
+```bash
+node src/cli/main.mjs invoke opencrawler.run --input-json '{"urls":["https://example.com"],"maxPages":1}'
+```
+
+Invoke through API:
+
+```bash
+curl -s http://127.0.0.1:8787/api/v1/tools/opencrawler.run/invoke \
+  -H "Content-Type: application/json" \
+  -d '{
+    "input": {
+      "urls": ["https://example.com"],
+      "maxPages": 1,
+      "maxDepth": 0,
+      "scrapeContent": true,
+      "grabComments": false
+    }
+  }'
+```
+
+## Minimal Agent Runtime
+
+OpenCrawler includes a minimal rule-based Agent Runtime that can receive a user message, choose a registered tool, call it, and return a concise final response.
+
+This runtime is deterministic for now:
+
+- no real LLM provider calls
+- no browser automation
+- no shell tools
+- in-memory sessions only
+- public-web-only crawler tools
+
+CLI:
+
+```bash
+node src/cli/main.mjs agent "帮我抓这个B站视频评论 https://www.bilibili.com/video/BVxxxx"
+```
+
+API:
+
+```bash
+curl -s http://127.0.0.1:8787/api/v1/agent/run \
+  -H "Content-Type: application/json" \
+  -d '{
+    "input": "帮我抓这个B站视频评论 https://www.bilibili.com/video/BVxxxx"
+  }'
+```
 
 ## Local result storage
 

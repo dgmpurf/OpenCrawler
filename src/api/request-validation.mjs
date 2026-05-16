@@ -6,6 +6,8 @@ const DANGEROUS_TOP_LEVEL_FIELDS = new Set([
   'browserAutomation',
 ]);
 
+const SAFE_CRAWL_START_PLATFORMS = new Set(['bilibili']);
+
 function normalizeBoolean(value, defaultValue) {
   return value === true || value === false ? value : defaultValue;
 }
@@ -163,6 +165,97 @@ export function validateCrawlRequest(body) {
     return {
       ok: false,
       error: 'At least one of "urls" or "query" must be provided.',
+      value: null,
+    };
+  }
+
+  return { ok: true, value: normalized };
+}
+
+export function normalizeCrawlStartRequest(body = {}) {
+  const raw = body || {};
+  return {
+    platforms: Array.isArray(raw.platforms) ? normalizeStringArray(raw.platforms) : [],
+    mode: typeof raw.mode === 'string' && raw.mode.trim() ? raw.mode.trim().toLowerCase() : 'mock',
+  };
+}
+
+export function validateCrawlStartRequest(body) {
+  if (!body || typeof body !== 'object' || Array.isArray(body)) {
+    return {
+      ok: false,
+      error: 'Request body must be a JSON object.',
+      value: null,
+    };
+  }
+
+  for (const key of Object.keys(body)) {
+    if (DANGEROUS_TOP_LEVEL_FIELDS.has(key)) {
+      return {
+        ok: false,
+        error: `Rejected dangerous field: ${key}.`,
+        value: null,
+      };
+    }
+  }
+
+  if (body.headers !== undefined) {
+    if (!body.headers || typeof body.headers !== 'object' || Array.isArray(body.headers)) {
+      return {
+        ok: false,
+        error: 'Request field "headers" must be an object.',
+        value: null,
+      };
+    }
+    if (Object.prototype.hasOwnProperty.call(body.headers, 'Authorization')) {
+      return {
+        ok: false,
+        error: 'Rejected dangerous field: headers.Authorization.',
+        value: null,
+      };
+    }
+  }
+
+  if (!Array.isArray(body.platforms)) {
+    return {
+      ok: false,
+      error: 'Field "platforms" must be an array of strings.',
+      value: null,
+    };
+  }
+
+  for (const item of body.platforms) {
+    if (typeof item !== 'string') {
+      return {
+        ok: false,
+        error: 'Field "platforms" must contain only strings.',
+        value: null,
+      };
+    }
+  }
+
+  const normalized = normalizeCrawlStartRequest(body);
+  if (!normalized.platforms.length) {
+    return {
+      ok: false,
+      error: 'At least one platform must be provided.',
+      value: null,
+    };
+  }
+
+  if (normalized.mode !== 'mock') {
+    return {
+      ok: false,
+      error: 'Bilibili real mode is not available. Use mode="mock".',
+      value: null,
+    };
+  }
+
+  const unsupported = normalized.platforms.filter((platform) => !SAFE_CRAWL_START_PLATFORMS.has(platform));
+  if (unsupported.length > 0) {
+    return {
+      ok: false,
+      error: `Unsupported platform for crawl start: ${unsupported.join(', ')}.`,
       value: null,
     };
   }
