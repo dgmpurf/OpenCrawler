@@ -75,3 +75,44 @@ python -m pytest
 ```
 
 Live smoke tests remain optional and disabled by default.
+
+## Scaffolded public news adapters
+
+Phase 25 used this scaffold workflow to add:
+
+- `caixin_public`: Caixin Public / 财新公开页, public article pages only.
+- `sina_news`: Sina News / 新浪新闻公开页, public article pages only.
+
+Both adapters are registered manually after scaffold generation, use synthetic fixtures, expose `public_safe` metadata, and keep comments/search/creator disabled.
+
+Windows npm note: some npm/PowerShell combinations normalize or withhold argv flags from `npm run`. The scaffold also reads `npm_config_*` values so inline flag form works:
+
+```bash
+npm run scaffold:news-adapter -- --id=caixin_public --display-name="Caixin Public / 财新公开页" --domains=caixin.com,www.caixin.com --url-patterns=/article/,/.html --public-safe --dry-run
+```
+
+If non-ASCII display names are mangled by shell argv encoding, run `node scripts/scaffold-news-adapter.mjs` directly from a UTF-8 capable shell or use the exported scaffold helpers from a small Node script.
+
+## Quality review follow-up
+
+After using the scaffold, run:
+
+```bash
+npm run audit:public-adapters
+npm run benchmark:fixtures
+```
+
+The audit verifies that generated adapters were manually registered, received readiness metadata, kept comments disabled, and preserved public-safe safety flags.
+
+## Maintenance workflow
+
+After a scaffolded adapter is registered, use the public adapter maintenance workflow in `docs/public_adapter_maintenance_workflow.md`.
+
+Recommended local validation:
+
+```bash
+npm run validate:public-adapters
+python -m pytest
+```
+
+The workflow requires scaffold review, focused tests, fixture benchmark, public adapter audit, documentation updates, and an explicit check that GitHub Actions workflow files were not restored.

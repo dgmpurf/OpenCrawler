@@ -1011,3 +1011,40 @@ npm run scaffold:news-adapter -- --id caixin --display-name "Caixin public pages
 The generator creates a site profile, adapter skeleton, synthetic public-mode fixtures, a test skeleton, and a readiness metadata draft. It is public-web-only: no login, cookies, credentials, captcha bypass, proxy rotation, anti-bot behavior, private-data scraping, Bilibili real API, or Sentigraph integration is added.
 
 See `docs/news_adapter_scaffold.md` for the full workflow.
+
+## Public news adapters generated via scaffold
+
+Phase 25 adds two scaffold-generated public-safe article adapters:
+
+- `caixin_public` for Caixin public pages.
+- `sina_news` for Sina News public pages.
+
+Both are public article adapters only. They do not implement comments, search, creator profiles, login, cookies, credentials, captcha bypass, proxy rotation, anti-bot behavior, private-data scraping, Bilibili real API, or Sentigraph integration.
+
+## Public Adapter Quality Review
+
+Phase 26 adds a local audit command for public-safe adapter consistency:
+
+```bash
+npm run audit:public-adapters
+```
+
+The audit checks registry coverage, site profiles, synthetic fixtures, adapter tests, readiness entries, benchmark expected outputs, public-safe capabilities, safety flags, and high-risk platform blocks. The latest audit passes 7 public-safe adapters with no issues or warnings. Benchmark warnings are now classified instead of hidden.
+
+See `docs/public_adapter_quality_review.md` for the review summary.
+
+## Public Adapter Maintenance
+
+Public-safe news adapters should be maintained with the local scaffold, fixture, benchmark, and audit workflow.
+
+Recommended path:
+
+1. Use `npm run scaffold:news-adapter` for new public news adapters.
+2. Register adapters manually and add readiness metadata.
+3. Keep fixtures synthetic and fixture-first.
+4. Run `npm run validate:public-adapters` locally.
+5. Run `python -m pytest` for backend/live-smoke configuration coverage.
+6. Update docs and progress notes.
+7. Optionally tag stable phases manually after validation passes.
+
+GitHub Actions is intentionally not used for this workflow. Public-safe adapters require fixture tests, benchmark coverage, public adapter audit coverage, and documentation updates before handoff.

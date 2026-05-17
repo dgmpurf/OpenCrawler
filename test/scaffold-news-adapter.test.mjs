@@ -71,6 +71,26 @@ test('invalid id and path traversal id are rejected', () => {
   }
 });
 
+test('parse supports npm_config values when npm does not forward argv flags', async () => {
+  let output = '';
+  const result = await runScaffold([], {
+    stdout: { write(text) { output += text; } },
+    stderr: { write() {} },
+    env: {
+      npm_config_id: 'caixin',
+      npm_config_display_name: 'Caixin Public Fixture',
+      npm_config_domains: 'caixin.com www.caixin.com',
+      npm_config_url_patterns: '/article/ /.html',
+      npm_config_public_safe: 'true',
+      npm_config_dry_run: 'true',
+    },
+  });
+
+  assert.equal(result.ok, true);
+  assert.equal(result.wrote, false);
+  assert.equal(output.includes('site_profiles/caixin.json'), true);
+});
+
 test('invalid domains are rejected', () => {
   for (const domain of ['http://caixin.com', 'localhost', '127.0.0.1', 'bad_domain']) {
     assert.throws(

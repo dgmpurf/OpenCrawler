@@ -50,3 +50,11 @@ Phase 22 audits and hardens OpenCrawler's allowed real crawling path: generic pu
 ## Phase 23 public news adapter expansion
 
 36Kr and Huxiu were added as public-safe article detail adapters. They extend the generic public-mode hardening track with site-specific selector profiles, synthetic public-mode fixtures, benchmark entries, readiness metadata, and API-visible adapter metadata. Comments, login, cookies, captcha bypass, proxy rotation, anti-bot evasion, private-data scraping, and high-risk platform real modes remain out of scope.
+
+## Phase 26 quality review
+
+The public adapter quality review confirms all current public-safe adapters have registry coverage, readiness metadata, profiles, synthetic fixtures, tests, and benchmark expected outputs.
+
+Known follow-up:
+- Generic benchmark fixtures still produce three quality-borderline warnings.
+- Newer public news adapters still need compact benchmark snapshots after output review.

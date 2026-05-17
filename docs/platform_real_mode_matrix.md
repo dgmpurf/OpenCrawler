@@ -22,3 +22,10 @@ Bilibili now has `status=contract_only` in `config/bilibili_official_api_contrac
 ## Phase 22 public-mode hardening note
 
 Generic public web, The Paper, and Jiemian are the allowed public-safe path. Bilibili, Weibo, Zhihu, Tieba, and other high-risk social platform real modes remain blocked unless a separate public/official API implementation passes the readiness checklist.
+
+| caixin_public | public_safe | false | true | false | true | true | false | medium | Maintain public article fixture tests | Maintain fixture benchmark coverage |
+| sina_news | public_safe | false | true | false | true | true | false | medium | Maintain public article fixture tests | Maintain fixture benchmark coverage |
+
+## Public adapter quality review
+
+Phase 26 confirms public-safe real-mode readiness for article adapters while keeping high-risk platform real modes blocked. `bilibili`, `weibo`, `zhihu`, and `tieba` remain unavailable for real mode.

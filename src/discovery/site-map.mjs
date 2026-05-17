@@ -146,7 +146,7 @@ export function classifyDiscoveredUrl(url, context = {}) {
               ? 'media_page'
               : /\/(list|archive|category|page)\b/i.test(path)
                 ? 'list_page'
-                : /\/p\/|\/(news|article|post|story)\//i.test(path) || /\/\d{5,}\.html$/i.test(path)
+    : /\/p\/|\/(news|article|post|story)\//i.test(path) || /\/[\w-]+\.(?:s?html)$/i.test(path) || /\/\d{5,}\.html$/i.test(path)
                   ? 'article'
                   : 'unknown';
 

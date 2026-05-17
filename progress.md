@@ -762,3 +762,57 @@ Known limitations:
 
 Next recommended step:
 - Use the scaffold in a temporary output directory for the next candidate public news adapter, then promote only the reviewed profile, fixtures, readiness entry, and registry changes.
+
+## Crawler Capability Phase 25 - More Public News Adapters via Scaffold
+
+Changed files:
+- Added scaffold-generated public article adapters for caixin_public and sina_news.
+- Added site profiles under site_profiles/caixin_public.json and site_profiles/sina_news.json.
+- Added synthetic public-mode fixtures and adapter tests for both adapters.
+- Registered both adapters before generic_web and added public_safe readiness entries.
+- Added adapter API, readiness, URL classification, and benchmark coverage for both adapters.
+- Hardened scripts/scaffold-news-adapter.mjs for npm_config argument forwarding and stronger generated fixture quality.
+- Updated scaffold and public-mode docs to record the workflow and Windows/npm argument note.
+
+Scaffold commands run:
+- npm run scaffold:news-adapter -- --id=caixin_public --display-name="Caixin Public / 财新公开页" --domains=caixin.com,www.caixin.com --url-patterns=/article/,/.html --public-safe --dry-run
+- npm run scaffold:news-adapter -- --id=sina_news --display-name="Sina News / 新浪新闻公开页" --domains=sina.com.cn,news.sina.com.cn,www.sina.com.cn --url-patterns=/news/,/.shtml,/.html --public-safe --dry-run
+- npm run scaffold:news-adapter -- --id=caixin_public --display-name="Caixin Public / 财新公开页" --domains=caixin.com,www.caixin.com --url-patterns=/article/,/.html --public-safe
+- npm run scaffold:news-adapter -- --id=sina_news --display-name="Sina News / 新浪新闻公开页" --domains=sina.com.cn,news.sina.com.cn,www.sina.com.cn --url-patterns=/news/,/.shtml,/.html --public-safe
+
+Validation run:
+- node --test test/caixin_public.adapter.test.mjs test/sina_news.adapter.test.mjs test/public-news-adapters.test.mjs test/platforms.readiness.test.mjs test/benchmark-extraction.test.mjs test/scaffold-news-adapter.test.mjs: 54 passed.
+- npm run benchmark:fixtures: 24/24 passed, 0 failed, 11 warnings.
+- npm test: 350 passed.
+- npm run check: Checked 54 crawler files.
+- python -m pytest: 15 passed, 5 skipped.
+
+Known limitations:
+- caixin_public and sina_news are public article adapters only; comments, search, and creator tasks are not implemented.
+- Benchmark snapshots for new public news fixtures remain missing and are warning-only.
+- No login, cookies, credentials, captcha bypass, proxy rotation, anti-bot behavior, private-data scraping, Bilibili real API, or Sentigraph integration was added.
+- Bilibili, Weibo, Zhihu, and Tieba real modes remain blocked.
+
+Next recommended step:
+- Add compact benchmark snapshots for 36Kr, Huxiu, Caixin Public, and Sina News once the synthetic fixture outputs are accepted as stable.
+
+## 2026-05-17 - Crawler Capability Phase 26: Public Adapter Quality Review
+
+- Added public adapter quality review for `generic_web`, `the_paper`, `jiemian`, `36kr`, `huxiu`, `caixin_public`, and `sina_news`.
+- Added `npm run audit:public-adapters` to verify registry entries, site profiles, fixtures, tests, readiness metadata, benchmark expectations, capability metadata, and safety flags.
+- Extended the fixture benchmark report with warning classification; current warning summary is `quality_borderline=3` and `accepted_fixture_limitation=8`.
+- No new adapters were added, no warnings were hidden, and benchmark thresholds were not weakened.
+- Bilibili official API remains contract-only and disabled; Bilibili, Weibo, Zhihu, and Tieba real modes remain blocked.
+- Sentigraph integration remains paused, and GitHub Actions CI remains deleted.
+- Validation: `npm test` 358 passed; `npm run check` checked 54 crawler files; `python -m pytest` 15 passed, 5 skipped; `npm run benchmark:fixtures` 24/24 passed with 11 classified warnings; `npm run audit:public-adapters` passed with 7 public-safe adapters and 0 issues.
+
+## 2026-05-17 - Crawler Capability Phase 27: Public Adapter Maintenance Workflow
+
+- Added `docs/public_adapter_maintenance_workflow.md` as the local workflow for adding, updating, deprecating, validating, documenting, and optionally tagging public-safe adapters.
+- Added maintenance templates for adapter checklist and local validation reports under `docs/templates/`.
+- Added `docs/release_tagging.md` with single-tag local tagging guidance and warnings against broad `git push --tags` use.
+- Added `scripts/generate-maintenance-report.mjs`, which writes ignored local reports under `reports/maintenance/` without using git by default.
+- Added `validate:public-adapters` to run local check, test, fixture benchmark, and public adapter audit without GitHub Actions.
+- No new adapters were added. High-risk platform real modes remain blocked, and Bilibili official API remains contract-only and disabled.
+- Sentigraph integration remains paused, and GitHub Actions CI remains deleted.
+- Validation: focused maintenance tests 5 passed; `npm test` 363 passed; `npm run check` checked 54 crawler files; `python -m pytest` 15 passed, 5 skipped; `npm run benchmark:fixtures` 24/24 passed with 11 classified warnings; `npm run audit:public-adapters` passed with 7 public-safe adapters and 0 issues; `npm run validate:public-adapters` passed.

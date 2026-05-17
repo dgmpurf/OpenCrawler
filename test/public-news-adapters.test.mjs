@@ -5,6 +5,8 @@ import { afterEach, test } from 'node:test';
 
 import { extract36KrContent, matchUrl as match36KrUrl, thirtySixKrAdapter } from '../src/adapters/36kr.mjs';
 import { extractHuxiuContent, matchUrl as matchHuxiuUrl, huxiuAdapter } from '../src/adapters/huxiu.mjs';
+import { caixinPublicAdapter } from '../src/adapters/caixin_public.mjs';
+import { sinaNewsAdapter } from '../src/adapters/sina_news.mjs';
 import { findAdapter, getAdapterCapabilities } from '../src/adapters/registry.mjs';
 import { createApiServer } from '../src/api/server.mjs';
 import { validateExtractPreviewRequest } from '../src/api/request-validation.mjs';
@@ -135,8 +137,8 @@ test('Huxiu boilerplate noise is removed', async () => {
   assert.equal(result.text.includes('Copyright'), false);
 });
 
-test('36Kr and Huxiu metadata is public-safe and comment-free', async () => {
-  for (const adapter of [thirtySixKrAdapter, huxiuAdapter]) {
+test('public news adapter metadata is public-safe and comment-free', async () => {
+  for (const adapter of [thirtySixKrAdapter, huxiuAdapter, caixinPublicAdapter, sinaNewsAdapter]) {
     assert.equal(adapter.mode, 'public_safe');
     assert.equal(adapter.selectableForReal, true);
     assert.equal(adapter.capabilities.detail, true);
@@ -163,18 +165,23 @@ test('36Kr and Huxiu metadata is public-safe and comment-free', async () => {
 test('registry routes 36Kr and Huxiu before generic web fallback', () => {
   assert.equal(findAdapter('https://www.36kr.com/p/123456')?.id, '36kr');
   assert.equal(findAdapter('https://www.huxiu.com/article/123456.html')?.id, 'huxiu');
+  assert.equal(findAdapter('https://www.caixin.com/article/synthetic-article.html')?.id, 'caixin_public');
+  assert.equal(findAdapter('https://news.sina.com.cn/news/synthetic-article.shtml')?.id, 'sina_news');
   assert.equal(getAdapterCapabilities('36kr')?.comments, false);
   assert.equal(getAdapterCapabilities('huxiu')?.detail, true);
+  assert.equal(getAdapterCapabilities('caixin_public')?.comments, false);
+  assert.equal(getAdapterCapabilities('sina_news')?.detail, true);
 });
 
-test('adapter API exposes 36Kr and Huxiu public-safe metadata', async () => {
+test('adapter API exposes public news public-safe metadata', async () => {
   const list = await getApi('/api/v1/adapters');
   assert.equal(list.status, 200);
   const ids = list.payload.adapters.map((entry) => entry.id);
-  assert.equal(ids.includes('36kr'), true);
-  assert.equal(ids.includes('huxiu'), true);
+  for (const id of ['36kr', 'huxiu', 'caixin_public', 'sina_news']) {
+    assert.equal(ids.includes(id), true);
+  }
 
-  for (const id of ['36kr', 'huxiu']) {
+  for (const id of ['36kr', 'huxiu', 'caixin_public', 'sina_news']) {
     const detail = await getApi(`/api/v1/adapters/${id}`);
     assert.equal(detail.status, 200);
     assert.equal(detail.payload.adapter.mode, 'public_safe');
@@ -203,6 +210,8 @@ test('public news URLs classify as article-like without overfitting all URLs', (
   assert.equal(classifyDiscoveredUrl('https://www.36kr.com/p/123456', { baseUrl: 'https://www.36kr.com' }), 'article');
   assert.equal(classifyDiscoveredUrl('https://www.36kr.com/news/2026/03/10/story.html', { baseUrl: 'https://www.36kr.com' }), 'article');
   assert.equal(classifyDiscoveredUrl('https://www.huxiu.com/article/123456.html', { baseUrl: 'https://www.huxiu.com' }), 'article');
+  assert.equal(classifyDiscoveredUrl('https://www.caixin.com/article/synthetic-article.html', { baseUrl: 'https://www.caixin.com' }), 'article');
+  assert.equal(classifyDiscoveredUrl('https://news.sina.com.cn/news/synthetic-article.shtml', { baseUrl: 'https://news.sina.com.cn' }), 'article');
 });
 
 test('public news request validation rejects dangerous fields', () => {

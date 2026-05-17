@@ -8,6 +8,8 @@ import { thePaperAdapter } from './the-paper.mjs';
 import { jiemianAdapter } from './jiemian.mjs';
 import { thirtySixKrAdapter } from './36kr.mjs';
 import { huxiuAdapter } from './huxiu.mjs';
+import { caixinPublicAdapter } from './caixin_public.mjs';
+import { sinaNewsAdapter } from './sina_news.mjs';
 import { isSupportedTask, normalizeTaskType, TASK_DETAIL } from './task-types.mjs';
 
 const registeredAdapters = [];
@@ -22,6 +24,8 @@ export const defaultAdapters = Object.freeze([
   jiemianAdapter,
   thirtySixKrAdapter,
   huxiuAdapter,
+  caixinPublicAdapter,
+  sinaNewsAdapter,
   genericWebAdapter,
 ]);
 

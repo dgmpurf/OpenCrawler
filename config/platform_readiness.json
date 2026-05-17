@@ -153,6 +153,32 @@
       "risk_level": "medium",
       "blockers": [],
       "next_action": "maintain_public_article_fixture_tests"
+    },
+    "caixin_public": {
+      "current_mode": "public_safe",
+      "mock_available": false,
+      "public_safe_candidate": true,
+      "official_api_candidate": false,
+      "real_mode_available": true,
+      "real_mode_enabled": true,
+      "selectable_for_real": true,
+      "requires_credentials": false,
+      "risk_level": "medium",
+      "blockers": [],
+      "next_action": "maintain_public_article_fixture_tests"
+    },
+    "sina_news": {
+      "current_mode": "public_safe",
+      "mock_available": false,
+      "public_safe_candidate": true,
+      "official_api_candidate": false,
+      "real_mode_available": true,
+      "real_mode_enabled": true,
+      "selectable_for_real": true,
+      "requires_credentials": false,
+      "risk_level": "medium",
+      "blockers": [],
+      "next_action": "maintain_public_article_fixture_tests"
     }
   }
 }

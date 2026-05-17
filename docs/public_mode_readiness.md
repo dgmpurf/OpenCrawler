@@ -41,3 +41,13 @@ High-risk social platform modes do not inherit generic public mode. Bilibili rem
 ## Public news adapters
 
 36Kr and Huxiu join The Paper and Jiemian as public-safe article detail adapters. They are fixture-first, credential-free, comment-free, and use the public extraction pipeline. Their real-mode availability means only public article page extraction is selectable; it does not imply social-platform crawling, login, cookies, or private-data access.
+
+## Scaffold-generated public news adapters
+
+`caixin_public` and `sina_news` are public-safe article adapters generated from the news adapter scaffold. They are allowed public real-mode adapters because they target public HTML article pages, require no credentials, and keep comments/search/creator disabled.
+
+High-risk platform modes, including Bilibili official API mode, remain blocked unless a separate readiness review and implementation explicitly changes that state.
+
+## Quality audit command
+
+Use `npm run audit:public-adapters` to verify public-safe adapter readiness before adding another public news adapter. The command checks registry entries, readiness metadata, profiles, fixtures, tests, benchmark expected outputs, and safety flags.

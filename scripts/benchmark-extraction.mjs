@@ -6,9 +6,11 @@ import { fileURLToPath } from 'node:url';
 
 import { extractBilibiliMockComments, normalizeBilibiliReply } from '../src/adapters/bilibili.mjs';
 import { extract36KrContent } from '../src/adapters/36kr.mjs';
+import { extractCaixinPublicContent } from '../src/adapters/caixin_public.mjs';
 import { extractHuxiuContent } from '../src/adapters/huxiu.mjs';
 import { extractJiemianContent } from '../src/adapters/jiemian.mjs';
 import { normalizeRedditComment } from '../src/adapters/reddit.mjs';
+import { extractSinaNewsContent } from '../src/adapters/sina_news.mjs';
 import { extractThePaperContent } from '../src/adapters/the-paper.mjs';
 import { normalizeWeiboComment } from '../src/adapters/weibo.mjs';
 import { dedupeComments } from '../src/core/dedup.mjs';
@@ -129,6 +131,42 @@ export const BENCHMARK_CASES = [
     url: 'https://www.huxiu.com/article/400002.html',
   },
   {
+    id: 'caixin_public.article_basic',
+    type: 'article',
+    adapter: 'caixin_public',
+    group: 'public_mode',
+    fixture: 'caixin_public/article_basic.html',
+    expected: 'expected/caixin_public.article_basic.json',
+    url: 'https://www.caixin.com/article/synthetic-article.html',
+  },
+  {
+    id: 'caixin_public.article_jsonld',
+    type: 'article',
+    adapter: 'caixin_public',
+    group: 'public_mode',
+    fixture: 'caixin_public/article_jsonld.html',
+    expected: 'expected/caixin_public.article_jsonld.json',
+    url: 'https://www.caixin.com/article/synthetic-article.html',
+  },
+  {
+    id: 'sina_news.article_basic',
+    type: 'article',
+    adapter: 'sina_news',
+    group: 'public_mode',
+    fixture: 'sina_news/article_basic.html',
+    expected: 'expected/sina_news.article_basic.json',
+    url: 'https://news.sina.com.cn/news/synthetic-article.shtml',
+  },
+  {
+    id: 'sina_news.article_jsonld',
+    type: 'article',
+    adapter: 'sina_news',
+    group: 'public_mode',
+    fixture: 'sina_news/article_jsonld.html',
+    expected: 'expected/sina_news.article_jsonld.json',
+    url: 'https://news.sina.com.cn/news/synthetic-article.shtml',
+  },
+  {
     id: 'feeds.rss_basic',
     type: 'feed',
     adapter: 'rss',
@@ -240,10 +278,75 @@ export function benchmarkGroup(testCase = {}) {
   if (testCase.group) {
     return testCase.group;
   }
-  if (['generic_web', 'the_paper', 'jiemian', '36kr', 'huxiu', 'rss', 'atom', 'sitemap'].includes(testCase.adapter)) {
+  if ([
+    'generic_web',
+    'the_paper',
+    'jiemian',
+    '36kr',
+    'huxiu',
+    'caixin_public',
+    'sina_news',
+    'rss',
+    'atom',
+    'sitemap',
+  ].includes(testCase.adapter)) {
     return 'public_mode';
   }
   return 'platform_mock';
+}
+
+export function classifyBenchmarkWarning(warning = '') {
+  const text = String(warning);
+  const lower = text.toLowerCase();
+  if (lower.includes('snapshot is missing')) {
+    return 'accepted_fixture_limitation';
+  }
+  if (lower.includes('snapshot text hash changed') || lower.includes('snapshot extraction method changed')) {
+    return 'unknown';
+  }
+  if (lower.includes('quality grade is weak')) {
+    return 'quality_borderline';
+  }
+  if (lower.includes('text') || lower.includes('length') || lower.includes('chars')) {
+    return 'low_text_length';
+  }
+  if (lower.includes('boilerplate') || lower.includes('noise')) {
+    return 'boilerplate_possible';
+  }
+  if (lower.includes('missing') || lower.includes('metadata') || lower.includes('field')) {
+    return 'metadata_missing';
+  }
+  return 'unknown';
+}
+
+export function buildBenchmarkWarningSummary(results = []) {
+  const summary = {
+    warnings_by_adapter: {},
+    warnings_by_type: {},
+    actionable_warnings: [],
+    accepted_warnings: [],
+  };
+
+  for (const result of results) {
+    for (const warning of result.warnings || []) {
+      const type = classifyBenchmarkWarning(warning);
+      summary.warnings_by_adapter[result.adapter] = (summary.warnings_by_adapter[result.adapter] || 0) + 1;
+      summary.warnings_by_type[type] = (summary.warnings_by_type[type] || 0) + 1;
+      const entry = {
+        adapter: result.adapter,
+        fixture: result.fixture,
+        warning,
+        type,
+      };
+      if (type === 'accepted_fixture_limitation') {
+        summary.accepted_warnings.push(entry);
+      } else {
+        summary.actionable_warnings.push(entry);
+      }
+    }
+  }
+
+  return summary;
 }
 
 export function createBenchmarkSnapshot(result = {}) {
@@ -379,6 +482,22 @@ async function runArticleCase(testCase, content, profile) {
   if (testCase.adapter === 'huxiu') {
     return normalizeArticleOutput(
       await extractHuxiuContent(testCase.url, {
+        fetchHtml: makeFixtureFetch(content, testCase.url),
+      }),
+      testCase.adapter,
+    );
+  }
+  if (testCase.adapter === 'caixin_public') {
+    return normalizeArticleOutput(
+      await extractCaixinPublicContent(testCase.url, {
+        fetchHtml: makeFixtureFetch(content, testCase.url),
+      }),
+      testCase.adapter,
+    );
+  }
+  if (testCase.adapter === 'sina_news') {
+    return normalizeArticleOutput(
+      await extractSinaNewsContent(testCase.url, {
         fetchHtml: makeFixtureFetch(content, testCase.url),
       }),
       testCase.adapter,
@@ -583,12 +702,14 @@ export async function runBenchmark(options = {}) {
 
   const failed = results.filter((result) => !result.passed).length;
   const warnings = results.reduce((count, result) => count + result.warnings.length, 0);
+  const warningSummary = buildBenchmarkWarningSummary(results);
   return {
     ok: failed === 0,
     total: results.length,
     passed: results.length - failed,
     failed,
     warnings,
+    warning_summary: warningSummary,
     by_adapter: byAdapter,
     by_group: byGroup,
     results,
@@ -622,6 +743,7 @@ async function main() {
     console.log(JSON.stringify(report, null, 2));
   } else {
     console.log(`Fixture benchmark: ${report.passed}/${report.total} passed, ${report.failed} failed, ${report.warnings} warnings`);
+    console.log(`Warning summary: ${JSON.stringify(report.warning_summary.warnings_by_type)}`);
     for (const result of report.results) {
       const marker = result.passed ? 'PASS' : 'FAIL';
       console.log(`${marker} ${result.adapter} ${result.fixture} quality=${result.quality} grade=${result.grade}`);

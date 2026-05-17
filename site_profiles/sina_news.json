@@ -1,0 +1,98 @@
+{
+  "site": "sina_news",
+  "version": 1,
+  "kind": "article",
+  "article": {
+    "title": {
+      "selectors": [
+        "meta[property='og:title']",
+        "meta[name='twitter:title']",
+        "h1",
+        "title",
+        ".article-title",
+        ".title"
+      ],
+      "attr": "content",
+      "fallbackAttr": "text"
+    },
+    "content": {
+      "selectors": [
+        "article",
+        "main",
+        "[role='main']",
+        ".article-content",
+        ".article-detail",
+        ".post-content",
+        ".content",
+        ".article-body",
+        ".news-content"
+      ],
+      "attr": "text"
+    },
+    "author": {
+      "selectors": [
+        "meta[name='author']",
+        ".author",
+        ".byline",
+        ".article-author",
+        ".source"
+      ],
+      "attr": "content",
+      "fallbackAttr": "text"
+    },
+    "publishedAt": {
+      "selectors": [
+        "time[datetime]",
+        "meta[property='article:published_time']",
+        "meta[name='date']",
+        ".date",
+        ".time",
+        ".published",
+        ".article-time"
+      ],
+      "attr": "datetime",
+      "fallbackAttr": "content"
+    },
+    "updatedAt": {
+      "selectors": [
+        "meta[property='article:modified_time']",
+        "time[datetime]",
+        ".updated",
+        ".modified"
+      ],
+      "attr": "content",
+      "fallbackAttr": "datetime"
+    },
+    "description": {
+      "selectors": [
+        "meta[name='description']",
+        "meta[property='og:description']"
+      ],
+      "attr": "content"
+    },
+    "images": {
+      "selectors": [
+        "meta[property='og:image']",
+        "article img",
+        "main img"
+      ],
+      "attr": "content",
+      "fallbackAttr": "src"
+    },
+    "links": {
+      "selectors": [
+        "article a[href]",
+        "main a[href]"
+      ],
+      "attr": "href"
+    },
+    "canonicalUrl": {
+      "selectors": [
+        "link[rel='canonical']",
+        "meta[property='og:url']"
+      ],
+      "attr": "href",
+      "fallbackAttr": "content"
+    }
+  }
+}

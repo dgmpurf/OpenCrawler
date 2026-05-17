@@ -138,3 +138,33 @@ The project now has `npm run scaffold:news-adapter` for creating public-safe new
 
 Next planning item:
 - Add benchmark snapshot generation for scaffolded adapters once their synthetic fixtures are accepted as stable.
+
+## Phase 25 - Add more public news adapters via scaffold
+
+Status: implemented.
+
+`caixin_public` and `sina_news` were generated through the public news scaffold, reviewed, registered, added to readiness metadata, wired into adapter API tests, and added to fixture benchmark coverage.
+
+Next planning item:
+- Add compact benchmark snapshots for scaffold-generated public news adapters after outputs stabilize.
+
+## Phase 26 - Public Adapter Quality Review
+
+Status: implemented.
+
+Added a public-safe adapter audit script and benchmark warning summary. The audit checks registry, readiness, profiles, fixtures, tests, benchmark expected outputs, capabilities, and safety flags for current public-safe adapters.
+
+Next planning item:
+- Add compact snapshots for new public news fixtures after reviewing stable outputs.
+
+## Public adapter maintenance workflow
+
+OpenCrawler now has a local maintenance workflow for public-safe adapters:
+
+- `docs/public_adapter_maintenance_workflow.md` documents add, update, deprecate, validate, document, and tag paths.
+- `docs/templates/public_adapter_checklist.md` captures per-adapter review state.
+- `docs/templates/local_validation_report.md` captures local validation evidence.
+- `docs/release_tagging.md` documents single-tag local release checkpoints.
+- `scripts/generate-maintenance-report.mjs` writes a local ignored report under `reports/maintenance/`.
+
+This workflow intentionally does not use GitHub Actions.

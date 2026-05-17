@@ -1,0 +1,11 @@
+﻿{
+  "title_required": true,
+  "text_min_chars": 120,
+  "must_contain": ["Synthetic placeholder content"],
+  "must_not_contain": ["Advertisement", "Copyright"],
+  "expected_published_at_present": true,
+  "expected_images_min": 1,
+  "expected_links_min": 1,
+  "expected_quality_min": 0.7,
+  "expected_method_one_of": ["json_ld", "opengraph", "selector_profile", "selector-profile", "readability"]
+}

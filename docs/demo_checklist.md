@@ -361,3 +361,38 @@ Manual QA flow:
 - Run the command without `--dry-run` in a disposable branch or temporary output directory before copying into the main adapter registry.
 - Confirm the generated fixtures are synthetic and contain no credentials, cookies, or private data.
 - Confirm the generated adapter stays public-safe and comments remain disabled.
+
+## Caixin Public and Sina News adapter QA
+
+Manual QA flow:
+- Confirm `/api/v1/adapters` lists `caixin_public` and `sina_news`.
+- Confirm both adapters show `mode=public_safe`, `selectable_for_real=true`, `requires_credentials=false`, and `comments=false`.
+- Run fixture extraction tests for both adapters.
+- Confirm Bilibili remains `selectable_for_real=false`.
+- Confirm Weibo, Zhihu, and Tieba real modes remain blocked.
+- Confirm no real network calls are required for tests.
+
+## Public Adapter Quality Review QA
+
+Manual QA flow:
+- Run `npm run audit:public-adapters`.
+- Confirm `ok=true`.
+- Confirm all 7 public-safe adapters are listed.
+- Confirm `bilibili`, `weibo`, `zhihu`, and `tieba` real modes remain blocked.
+- Run `npm run benchmark:fixtures`.
+- Confirm warning summary separates actionable warnings from accepted fixture limitations.
+
+## Public adapter maintenance QA
+
+Use this local QA path for public-safe adapter maintenance:
+
+1. Review `docs/public_adapter_maintenance_workflow.md`.
+2. If adding an adapter, run scaffold dry-run and inspect planned files.
+3. Confirm fixtures are synthetic and no login/cookie/captcha/proxy/private-data behavior appears.
+4. Run focused adapter tests.
+5. Run `npm run benchmark:fixtures`.
+6. Run `npm run audit:public-adapters`.
+7. Run `npm run validate:public-adapters`.
+8. Run `python -m pytest`.
+9. Generate `reports/maintenance/latest_public_adapter_report.md` if a local handoff artifact is useful.
+10. Confirm `.github/workflows/ci.yml` remains absent.

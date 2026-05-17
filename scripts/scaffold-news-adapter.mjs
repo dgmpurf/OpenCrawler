@@ -86,7 +86,7 @@ export class ScaffoldError extends Error {
 
 function splitCsv(value) {
   return String(value || '')
-    .split(',')
+    .split(/[,\s]+/)
     .map((entry) => entry.trim())
     .filter(Boolean);
 }
@@ -104,12 +104,25 @@ function requireValue(argv, index, flag) {
   return { value, nextIndex: index + 1 };
 }
 
-export function parseArgs(argv = []) {
+function npmConfigValue(env, key) {
+  return env[`npm_config_${key}`] ?? env[`npm_config_${key.replaceAll('-', '_')}`];
+}
+
+function npmConfigFlag(env, key) {
+  const value = npmConfigValue(env, key);
+  return value === true || value === 'true' || value === '1';
+}
+
+export function parseArgs(argv = [], env = process.env) {
   const options = {
-    dryRun: false,
-    force: false,
-    publicSafe: false,
-    output: process.cwd(),
+    id: npmConfigValue(env, 'id'),
+    displayName: npmConfigValue(env, 'display-name'),
+    domains: splitCsv(npmConfigValue(env, 'domains')),
+    urlPatterns: splitCsv(npmConfigValue(env, 'url-patterns')),
+    dryRun: npmConfigFlag(env, 'dry-run'),
+    force: npmConfigFlag(env, 'force'),
+    publicSafe: npmConfigFlag(env, 'public-safe'),
+    output: npmConfigValue(env, 'output') || process.cwd(),
   };
 
   for (let index = 0; index < argv.length; index += 1) {
@@ -380,6 +393,8 @@ function renderFixture(options, variant) {
       <time datetime="2026-04-01T08:00:00Z">April 1, 2026</time>
       <p>Synthetic placeholder content for ${options.displayName} validates public-safe article extraction without using real article text.</p>
       <p>This fixture includes enough paragraphs to exercise selector profiles, readability fallback, metadata extraction, and boilerplate cleaning.</p>
+      <p>The synthetic article body includes a clear summary, a supporting paragraph, and a follow-up paragraph so extraction quality scoring can evaluate useful public article structure.</p>
+      <p>Every sentence is generated for local tests only, which keeps the fixture safe for regression checks without copying publication content.</p>
       <p>Adapters generated from this scaffold must stay public-web-only and avoid restricted access patterns.</p>
       <img src="/images/${options.id}-fixture.jpg" alt="Synthetic fixture image">
       <a href="/related/synthetic-link">Internal synthetic link</a>
@@ -588,7 +603,7 @@ Example:
 export async function runScaffold(argv = process.argv.slice(2), io = {}) {
   const stdout = io.stdout || process.stdout;
   const stderr = io.stderr || process.stderr;
-  const parsed = parseArgs(argv);
+  const parsed = parseArgs(argv, io.env || process.env);
   if (parsed.help) {
     stdout.write(helpText());
     return { ok: true, wrote: false };

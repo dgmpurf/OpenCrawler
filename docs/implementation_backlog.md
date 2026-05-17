@@ -140,3 +140,23 @@
 - Add readiness metadata manually from the printed draft.
 - Add benchmark cases and compact snapshots after fixture output stabilizes.
 - Keep high-risk platform real modes blocked unless a separate readiness review explicitly enables them.
+
+## Scaffold-generated public news adapter follow-up
+
+- Add compact benchmark snapshots for `caixin_public` and `sina_news` once fixture output is accepted as stable.
+- Consider extracting a shared generated-adapter registration checklist for future public-safe news sites.
+- Keep comments/search/creator disabled until explicitly scoped for safe public or official API behavior.
+
+## Public adapter quality backlog
+
+- Review generic fixture quality-borderline warnings without lowering thresholds.
+- Add compact benchmark snapshots for 36Kr, Huxiu, Caixin Public, and Sina News after output acceptance.
+- Keep `npm run audit:public-adapters` in the local QA loop for future public news adapter additions.
+
+## Public adapter maintenance backlog
+
+- Keep `npm run validate:public-adapters` green before public adapter handoff.
+- Use `docs/templates/public_adapter_checklist.md` for every new or materially updated public-safe adapter.
+- Add compact benchmark snapshots for accepted public news fixtures when outputs stabilize.
+- Keep the maintenance report generator local-only and side-effect free.
+- Do not restore GitHub Actions CI for adapter maintenance.

@@ -60,10 +60,12 @@ test('listPlatformReadiness returns all configured platforms', async () => {
   assert.deepEqual(ids, [
     '36kr',
     'bilibili',
+    'caixin_public',
     'generic_web',
     'huxiu',
     'jiemian',
     'reddit',
+    'sina_news',
     'the_paper',
     'tieba',
     'weibo',

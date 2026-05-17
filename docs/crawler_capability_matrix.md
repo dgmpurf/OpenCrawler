@@ -135,3 +135,25 @@ Scope:
 - Selector profile extraction plus Content Extraction v2 fallback.
 - Local fixture tests and local validation only.
 - No login, cookies, credentials, captcha bypass, proxy rotation, anti-bot behavior, private-data scraping, Bilibili real API, or Sentigraph integration.
+
+## Phase 25 - Scaffolded public news adapters
+
+Added public-safe article adapters generated through `npm run scaffold:news-adapter`:
+
+| Adapter | Mode | Detail | Comments | Search | Creator | Public mode | Requires credentials |
+| --- | --- | --- | --- | --- | --- | --- | --- |
+| caixin_public | public_safe | yes | no | no | no | yes | no |
+| sina_news | public_safe | yes | no | no | no | yes | no |
+
+Both use synthetic fixtures, selector profiles, Content Extraction v2, and benchmark coverage. High-risk platform real modes remain blocked.
+
+## Phase 26 - Public Adapter Quality Review
+
+Added `npm run audit:public-adapters` to inspect public-safe adapter registry coverage, metadata, readiness entries, site profiles, fixtures, tests, and benchmark expected outputs.
+
+Current audit:
+- public_safe adapters: 7
+- issues: 0
+- warnings: 0
+
+Benchmark warnings are classified by type. Current benchmark warnings are 3 `quality_borderline` generic fixture warnings and 8 accepted missing-snapshot warnings for newer public news adapters.

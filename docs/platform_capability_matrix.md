@@ -56,3 +56,12 @@ Bilibili, Weibo, Zhihu, Tieba, and the mock Reddit platform task flow remain non
 ## Bilibili official API contract overlay
 
 Bilibili capability metadata remains mock-only, but readiness now includes `official_api_contract`. The contract records planned tasks and blockers without enabling real mode. Frontend and tooling should treat this as design metadata, not runtime capability.
+
+| caixin_public | no | yes | no | no | no | no | yes | false | true | false | Public-safe article extraction only; no comments/search/creator. |
+| sina_news | no | yes | no | no | no | no | yes | false | true | false | Public-safe article extraction only; no comments/search/creator. |
+
+## Quality review status
+
+The public adapter quality audit passes all current public-safe adapters: `generic_web`, `the_paper`, `jiemian`, `36kr`, `huxiu`, `caixin_public`, and `sina_news`.
+
+All reviewed adapters keep comments disabled, require no credentials, expose public mode, and remain selectable only for safe public article extraction.

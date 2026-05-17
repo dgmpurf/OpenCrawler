@@ -3,6 +3,8 @@ import { afterEach, test } from 'node:test';
 
 import {
   benchmarkGroup,
+  buildBenchmarkWarningSummary,
+  classifyBenchmarkWarning,
   createBenchmarkSnapshot,
   loadBenchmarkCases,
   qualityGrade,
@@ -60,6 +62,8 @@ test('public-mode benchmark group is assigned to public sources', () => {
   assert.equal(benchmarkGroup({ adapter: 'jiemian' }), 'public_mode');
   assert.equal(benchmarkGroup({ adapter: '36kr' }), 'public_mode');
   assert.equal(benchmarkGroup({ adapter: 'huxiu' }), 'public_mode');
+  assert.equal(benchmarkGroup({ adapter: 'caixin_public' }), 'public_mode');
+  assert.equal(benchmarkGroup({ adapter: 'sina_news' }), 'public_mode');
   assert.equal(benchmarkGroup({ adapter: 'rss' }), 'public_mode');
   assert.equal(benchmarkGroup({ adapter: 'sitemap' }), 'public_mode');
   assert.equal(benchmarkGroup({ adapter: 'bilibili' }), 'platform_mock');
@@ -80,6 +84,33 @@ test('snapshot hash is deterministic', () => {
   });
   assert.equal(first.text_hash, second.text_hash);
   assert.equal(first.quality, 0.8123);
+});
+
+test('benchmark warning summary classifies warnings', () => {
+  assert.equal(classifyBenchmarkWarning('Snapshot is missing.'), 'accepted_fixture_limitation');
+  assert.equal(classifyBenchmarkWarning('Quality grade is weak.'), 'quality_borderline');
+
+  const summary = buildBenchmarkWarningSummary([
+    {
+      adapter: '36kr',
+      fixture: '36kr/article_basic.html',
+      warnings: ['Snapshot is missing.'],
+    },
+    {
+      adapter: 'generic_web',
+      fixture: 'generic_web/article_basic.html',
+      warnings: ['Quality grade is weak.'],
+    },
+  ]);
+
+  assert.deepEqual(summary.warnings_by_adapter, {
+    '36kr': 1,
+    generic_web: 1,
+  });
+  assert.equal(summary.warnings_by_type.accepted_fixture_limitation, 1);
+  assert.equal(summary.warnings_by_type.quality_borderline, 1);
+  assert.equal(summary.accepted_warnings.length, 1);
+  assert.equal(summary.actionable_warnings.length, 1);
 });
 
 test('benchmark report includes by_adapter stats', async () => {
