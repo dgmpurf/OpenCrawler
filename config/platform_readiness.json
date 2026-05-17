@@ -1,0 +1,140 @@
+{
+  "version": 1,
+  "platforms": {
+    "generic_web": {
+      "current_mode": "public_safe",
+      "mock_available": false,
+      "public_safe_candidate": true,
+      "official_api_candidate": false,
+      "real_mode_available": true,
+      "real_mode_enabled": true,
+      "selectable_for_real": true,
+      "requires_credentials": false,
+      "risk_level": "medium",
+      "blockers": [
+        "js_heavy_pages_may_need_optional_renderer"
+      ],
+      "next_action": "continue_public_page_safety_and_quality_validation"
+    },
+    "the_paper": {
+      "current_mode": "public_safe",
+      "mock_available": false,
+      "public_safe_candidate": true,
+      "official_api_candidate": false,
+      "real_mode_available": true,
+      "real_mode_enabled": true,
+      "selectable_for_real": true,
+      "requires_credentials": false,
+      "risk_level": "medium",
+      "blockers": [
+        "comments_not_supported",
+        "layout_change_monitoring_required"
+      ],
+      "next_action": "keep_fixture_benchmark_and_template_detection_current"
+    },
+    "jiemian": {
+      "current_mode": "public_safe",
+      "mock_available": false,
+      "public_safe_candidate": true,
+      "official_api_candidate": false,
+      "real_mode_available": true,
+      "real_mode_enabled": true,
+      "selectable_for_real": true,
+      "requires_credentials": false,
+      "risk_level": "medium",
+      "blockers": [
+        "comments_not_supported",
+        "layout_change_monitoring_required"
+      ],
+      "next_action": "keep_fixture_benchmark_and_template_detection_current"
+    },
+    "reddit": {
+      "current_mode": "mock",
+      "mock_available": true,
+      "public_safe_candidate": true,
+      "official_api_candidate": true,
+      "real_mode_available": false,
+      "real_mode_enabled": false,
+      "selectable_for_real": false,
+      "requires_credentials": false,
+      "risk_level": "medium",
+      "blockers": [
+        "real_mode_safety_review_required",
+        "official_api_contract_not_documented"
+      ],
+      "next_action": "document_public_comments_boundary_and_official_api_contract"
+    },
+    "weibo": {
+      "current_mode": "mock",
+      "mock_available": true,
+      "public_safe_candidate": "limited",
+      "official_api_candidate": "unclear",
+      "real_mode_available": false,
+      "real_mode_enabled": false,
+      "selectable_for_real": false,
+      "requires_credentials": false,
+      "risk_level": "high",
+      "blockers": [
+        "real_mode_safety_review_required",
+        "official_api_unclear",
+        "public_mode_limits_unclear"
+      ],
+      "next_action": "review_public_access_constraints_before_any_real_mode_design"
+    },
+    "bilibili": {
+      "current_mode": "mock",
+      "mock_available": true,
+      "public_safe_candidate": false,
+      "official_api_candidate": true,
+      "real_mode_available": false,
+      "real_mode_enabled": false,
+      "selectable_for_real": false,
+      "requires_credentials": false,
+      "risk_level": "high",
+      "blockers": [
+        "official_api_not_implemented",
+        "credentials_not_configured",
+        "real_mode_safety_review_required",
+        "official_api_contract_only",
+        "safety_review_required",
+        "credentials_contract_not_defined",
+        "rate_limit_policy_not_defined"
+      ],
+      "next_action": "complete official API safety review and implementation"
+    },
+    "zhihu": {
+      "current_mode": "mock",
+      "mock_available": true,
+      "public_safe_candidate": false,
+      "official_api_candidate": "unclear",
+      "real_mode_available": false,
+      "real_mode_enabled": false,
+      "selectable_for_real": false,
+      "requires_credentials": false,
+      "risk_level": "high",
+      "blockers": [
+        "real_mode_safety_review_required",
+        "official_api_unclear",
+        "public_mode_not_reviewed"
+      ],
+      "next_action": "complete public and official API feasibility review"
+    },
+    "tieba": {
+      "current_mode": "mock",
+      "mock_available": true,
+      "public_safe_candidate": "limited",
+      "official_api_candidate": "unclear",
+      "real_mode_available": false,
+      "real_mode_enabled": false,
+      "selectable_for_real": false,
+      "requires_credentials": false,
+      "risk_level": "medium_high",
+      "blockers": [
+        "real_mode_safety_review_required",
+        "public_mode_limits_unclear",
+        "official_api_unclear"
+      ],
+      "next_action": "review public-safe boundary and request limits"
+    }
+  }
+}

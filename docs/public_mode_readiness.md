@@ -1,0 +1,33 @@
+﻿# Public Mode Readiness
+
+OpenCrawler uses explicit platform mode levels so future public or official API work can be reviewed before any real platform crawling is enabled. This document is design guidance only. It does not enable real Bilibili, Reddit, Weibo, Zhihu, Tieba, or other platform modes.
+
+## Mode levels
+
+| Mode | Meaning |
+| --- | --- |
+| `mock` | Synthetic data only. No network is required. Safe for local tests, demos, frontend previews, and regression QA. |
+| `public_safe` | Public endpoint or public page access only. No login, cookies, private data, captcha bypass, proxy rotation, or anti-bot evasion. Must be rate limited, observable, cache/dedup aware, and live-smoke optional only. |
+| `official_api_planned` | An official API path is identified, but implementation is not present. Credentials are not required yet and real mode remains unavailable. |
+| `official_api_ready` | Official API integration is implemented, credentials are explicitly configured, safe tests exist, rate limits are documented, and users must opt in. |
+| `real_disabled` | Real mode is intentionally disabled even if mock mode exists. |
+| `real_blocked_config_error` | Real mode was requested but blocked because required config, safety review, or approval is missing. |
+| `deprecated` | Platform mode is retained for compatibility but should not be used for new work. |
+
+## Public safe requirements
+
+A `public_safe` platform may only access public pages or public endpoints. It must not use login, cookies, QR login, saved browser profiles, captcha solving, proxy rotation, stealth plugins, anti-bot evasion, or private-data scraping. It must respect request volume caps, rate limits, retry policy, cache/dedup behavior, error taxonomy, observability, and optional live smoke tests that are disabled by default.
+
+## Official API readiness
+
+`official_api_ready` is reserved for a separate explicit implementation phase. Before setting `real_mode_available=true`, the platform must pass the real-mode checklist, document credentials and rate limits, keep tests mock-first by default, and require an explicit environment flag for any live API smoke.
+
+## Current policy
+
+High-risk social platforms remain `mock` or `official_api_planned` until a safe official API contract is designed and reviewed. Bilibili remains mock-only. Real Bilibili API mode is not implemented or enabled.
+
+## Bilibili contract-only status
+
+Bilibili now has a dedicated official API contract document and machine-readable contract config. This does not change runtime capability: Bilibili remains `mock`, `real_mode_available=false`, `real_mode_enabled=false`, and `selectable_for_real=false`.
+
+If a user requests Bilibili real mode, the API returns `REAL_MODE_CONTRACT_ONLY` because the official API path is documented but not implemented.

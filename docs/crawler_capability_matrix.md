@@ -104,3 +104,7 @@ Phase 17 adds mock-first batch persistence for platform tasks.
 The next expansion phase should use benchmark results, cache/dedup metadata, and
 observability summaries to improve crawl planning, retry decisions, and frontend
 preview explainability without enabling unsafe platform modes.
+
+## Phase 20: Public and Official API Readiness
+
+OpenCrawler now separates mock, public-safe, official-api-planned, official-api-ready, disabled, and config-blocked platform modes. This adds API-visible readiness metadata without enabling real platform crawling. Social platforms remain mock-first, Bilibili remains mock-only, and real-mode requests are blocked by a shared guard until a separate reviewed implementation exists.

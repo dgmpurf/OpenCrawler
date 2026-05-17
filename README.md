@@ -951,3 +951,28 @@ Each run writes JSON and Markdown summaries to `crawl_output` by default. Use `-
 npm test
 npm run check
 ```
+
+## Public and Official API Readiness
+
+OpenCrawler now has a design-only readiness model for future public and official API modes. Adapter metadata from `/api/v1/adapters` includes a `readiness` object, and `/api/v1/platforms/readiness` exposes the same platform readiness matrix for frontend, tool, and future agent discovery.
+
+Real platform modes are not enabled by default. High-risk platforms such as Bilibili, Weibo, Zhihu, and Tieba remain mock-only until they pass the real-mode checklist in `docs/platform_real_mode_checklist.md`. Bilibili real official API mode is not implemented or enabled. No login, cookies, captcha bypass, proxy rotation, anti-bot evasion, or private-data scraping is supported.
+
+Examples:
+
+```bash
+curl http://127.0.0.1:8787/api/v1/platforms/readiness
+curl http://127.0.0.1:8787/api/v1/platforms/readiness/bilibili
+```
+
+## Bilibili Official API Contract
+
+OpenCrawler now includes a contract-only design for future Bilibili official/public API integration. The contract lives in `docs/bilibili_official_api_contract.md` and `config/bilibili_official_api_contract.json`.
+
+Bilibili remains mock-only. Real Bilibili official API mode is not implemented, not enabled, and not selectable. Real-mode requests return `REAL_MODE_CONTRACT_ONLY` with safe metadata that points to the required safety review and implementation work.
+
+Example:
+
+```bash
+curl http://127.0.0.1:8787/api/v1/platforms/bilibili/official-api-contract
+```

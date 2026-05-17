@@ -20,7 +20,7 @@ after(async () => {
   await rm(exportDir, { recursive: true, force: true });
 });
 
-async function withServer({ method = 'GET', route = '/health', body } = {}) {
+async function withServer({ method = 'GET', route = '/health', body, fetchImpl = fetch } = {}) {
   const server = await createApiServer({
     port: 0,
     host: '127.0.0.1',
@@ -35,7 +35,7 @@ async function withServer({ method = 'GET', route = '/health', body } = {}) {
   });
 
   try {
-    const response = await fetch(`http://127.0.0.1:${server.port}${route}`, {
+    const response = await fetchImpl(`http://127.0.0.1:${server.port}${route}`, {
       method,
       headers: {
         'content-type': 'application/json',
@@ -139,28 +139,24 @@ test('platform batch replay returns BATCH_NOT_FOUND for missing batch', async ()
 });
 
 test('platform batch replay API does not call external network', async () => {
-  const originalFetch = globalThis.fetch;
   let fetchCalls = 0;
-  globalThis.fetch = async (url, init) => {
+  const localFetch = async (url, init) => {
     fetchCalls += 1;
     assert.match(String(url), /^http:\/\/127\.0\.0\.1:/);
-    return originalFetch(url, init);
+    return fetch(url, init);
   };
 
-  try {
-    const batchId = await createSavedMockBatch();
-    const { response, payload } = await withServer({
-      method: 'POST',
-      route: `/api/v1/platforms/batches/${batchId}/replay`,
-      body: {
-        snapshot: 'bilibili_mock_basic',
-      },
-    });
+  const batchId = await createSavedMockBatch();
+  const { response, payload } = await withServer({
+    method: 'POST',
+    route: `/api/v1/platforms/batches/${batchId}/replay`,
+    body: {
+      snapshot: 'bilibili_mock_basic',
+    },
+    fetchImpl: localFetch,
+  });
 
-    assert.equal(response.status, 200);
-    assert.equal(payload.ok, true);
-    assert.equal(fetchCalls, 2);
-  } finally {
-    globalThis.fetch = originalFetch;
-  }
+  assert.equal(response.status, 200);
+  assert.equal(payload.ok, true);
+  assert.equal(fetchCalls, 1);
 });

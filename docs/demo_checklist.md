@@ -305,3 +305,28 @@ curl http://127.0.0.1:8787/api/v1/platforms/batches/<batch_id>/qa-report
 - Confirm no real Reddit, Weibo, Zhihu, Tieba, or Bilibili API calls are made.
 - Confirm Sentigraph integration remains paused.
 - Confirm GitHub Actions CI remains deleted.
+
+## Public readiness API demo
+
+- Start the backend locally.
+- Call `GET /api/v1/platforms/readiness`.
+- Confirm all platforms appear with `current_mode`, `risk_level`, blockers, and next action.
+- Call `GET /api/v1/platforms/readiness/bilibili`.
+- Confirm Bilibili reports `current_mode=mock`, `real_mode_available=false`, `real_mode_enabled=false`, and `selectable_for_real=false`.
+- Call `/api/v1/adapters` and confirm each adapter includes a `readiness` object.
+- Submit a platform task with `mode=real` for Bilibili and confirm the API returns a normalized `REAL_MODE_*` error.
+- Confirm no credentials are required and no real platform API calls occur.
+
+## Bilibili official API contract demo
+
+- Start the backend locally.
+- Call `GET /api/v1/platforms/bilibili/official-api-contract`.
+- Confirm `status=contract_only`.
+- Confirm `real_mode_available=false` and `real_mode_enabled=false`.
+- Confirm planned tasks are search, detail, comments, and creator.
+- Call `GET /api/v1/platforms/readiness/bilibili`.
+- Confirm readiness includes `official_api_contract`.
+- Submit a Bilibili platform task with `mode=real`.
+- Confirm the API returns `REAL_MODE_CONTRACT_ONLY`.
+- Confirm mock Bilibili task flow still works.
+- Confirm no credentials are required and no real Bilibili API calls occur.

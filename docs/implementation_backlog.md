@@ -102,3 +102,18 @@
 - Add more mock platform batch fixtures before enabling any new platform adapter.
 - Keep Sentigraph export integration paused until crawler capability work resumes that track.
 - Real Bilibili official API remains planned but not implemented or enabled.
+
+## Backlog: real-mode readiness follow-up
+
+- Review `config/platform_readiness.json` whenever adapter capabilities change.
+- Keep Bilibili, Weibo, Zhihu, Tieba, and mock platform task flows `selectable_for_real=false` until a separate implementation passes `docs/platform_real_mode_checklist.md`.
+- Consider a small frontend/debug-dashboard readout for `/api/v1/platforms/readiness` if dynamic adapter discovery is expanded.
+- Do not add login, cookies, captcha bypass, proxy rotation, stealth, anti-bot evasion, or private-data scraping.
+
+## Backlog: Bilibili official API contract follow-up
+
+- Review `docs/bilibili_official_api_contract.md` before any implementation.
+- Define credential names and safe storage only in a future phase.
+- Define rate limits and request volume caps before real mode is considered.
+- Keep Bilibili `REAL_MODE_CONTRACT_ONLY` until official/public API implementation and review are complete.
+- Do not add login, cookies, QR login, captcha bypass, proxy rotation, stealth, anti-bot evasion, or private-data scraping.

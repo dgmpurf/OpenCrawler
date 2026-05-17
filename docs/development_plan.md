@@ -104,3 +104,13 @@ Completed in this milestone:
 - Verified saved batch storage, export, and replay QA across the new mock platforms.
 - Kept Sentigraph integration paused.
 - Kept all real platform modes unavailable and disabled.
+
+## Phase 20 update: Public Mode Readiness Design
+
+Added a design-only readiness layer for future public and official API work. The new docs and config define mode levels, a real-mode checklist, a platform real-mode matrix, API-visible readiness metadata, and a shared real-mode guard. No real platform crawling was implemented or enabled.
+
+Next recommended step: review the readiness model against one low-risk public-safe candidate before designing any real social-platform API contract.
+
+## Phase 21 update: Bilibili Official API Contract Design
+
+Added a contract-only Bilibili official/public API design. The contract defines future search, detail, comments, and creator task shapes, required configuration, safety constraints, error states, testing strategy, and rollout gates. Real Bilibili API calls remain unimplemented and disabled.

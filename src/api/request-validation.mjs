@@ -733,14 +733,6 @@ export function validatePlatformTaskRequest(body) {
     };
   }
 
-  if (normalized.mode !== 'mock') {
-    return {
-      ok: false,
-      error: 'Real platform task mode is not available. Use mode="mock".',
-      value: null,
-    };
-  }
-
   if (normalized.input.url !== undefined && typeof normalized.input.url !== 'string') {
     return {
       ok: false,
@@ -834,14 +826,6 @@ export function validatePlatformBatchRequest(body) {
     return {
       ok: false,
       error: `Platform batch is not available for: ${normalized.platform}.`,
-      value: null,
-    };
-  }
-
-  if (normalized.mode !== 'mock') {
-    return {
-      ok: false,
-      error: 'Platform real mode is not available. Use mode="mock".',
       value: null,
     };
   }

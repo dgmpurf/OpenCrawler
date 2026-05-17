@@ -1,0 +1,47 @@
+﻿{
+  "version": 1,
+  "platform": "bilibili",
+  "status": "contract_only",
+  "real_mode_available": false,
+  "real_mode_enabled": false,
+  "selectable_for_real": false,
+  "official_api_planned": true,
+  "requires_credentials": false,
+  "tasks": {
+    "search": {
+      "planned": true,
+      "implemented": false,
+      "enabled": false
+    },
+    "detail": {
+      "planned": true,
+      "implemented": false,
+      "enabled": false
+    },
+    "comments": {
+      "planned": true,
+      "implemented": false,
+      "enabled": false
+    },
+    "creator": {
+      "planned": true,
+      "implemented": false,
+      "enabled": false
+    }
+  },
+  "safety": {
+    "no_login": true,
+    "no_cookies": true,
+    "no_qr_login": true,
+    "no_captcha_bypass": true,
+    "no_proxy_rotation": true,
+    "no_anti_bot_evasion": true,
+    "no_private_data": true
+  },
+  "blockers": [
+    "official_api_not_implemented",
+    "safety_review_required",
+    "credentials_contract_not_defined",
+    "rate_limit_policy_not_defined"
+  ]
+}

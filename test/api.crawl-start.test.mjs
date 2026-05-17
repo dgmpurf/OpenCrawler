@@ -208,7 +208,7 @@ test('POST /api/v1/platforms/task keeps Bilibili real mode disabled', async () =
 
   assert.equal(response.status, 400);
   assert.equal(payload.ok, false);
-  assert.equal(payload.error.message.includes('Real platform task mode is not available'), true);
+  assert.equal(payload.error.code.startsWith('REAL_MODE_'), true);
 });
 
 test('POST /api/v1/platforms/task does not call real Bilibili APIs', async () => {

@@ -232,3 +232,63 @@ Status: implemented.
 - Sentigraph integration remains paused.
 - Real platform APIs remain not implemented and disabled.
 - No credentials, login, cookies, QR login, captcha solving, proxy rotation, stealth, anti-bot evasion, private-data scraping, live-smoke default enablement, or GitHub Actions workflow was added.
+
+## Phase 20: Public Mode Readiness Design
+
+Changed files:
+
+- Added `docs/public_mode_readiness.md`.
+- Added `docs/platform_real_mode_checklist.md`.
+- Added `docs/platform_real_mode_matrix.md`.
+- Added `config/platform_readiness.json`.
+- Added readiness loader and real-mode guard modules.
+- Extended `/api/v1/adapters` and added `/api/v1/platforms/readiness` endpoints.
+- Added tests for readiness config, API visibility, and real-mode blocking.
+
+Known limitations:
+
+- This is a readiness design and guard layer only.
+- Real platform crawling remains disabled.
+- Bilibili official API mode remains not implemented.
+- Sentigraph integration remains paused.
+- Live smoke remains manual and disabled by default.
+
+Next recommended step: choose one low-risk candidate for a reviewed public-safe contract design before enabling any real mode.
+
+Validation run for Phase 20:
+
+- `npm test`: 285 passed.
+- `npm run check`: Checked 49 crawler files.
+- `python -m pytest`: 15 passed, 5 skipped.
+- `npm run build`: not run because no frontend files changed.
+- `.github/workflows/ci.yml`: absent.
+
+## Phase 21: Bilibili Official API Contract Design
+
+Changed files:
+
+- Added `docs/bilibili_official_api_contract.md`.
+- Added `config/bilibili_official_api_contract.json`.
+- Added `src/platforms/bilibili_contract.mjs`.
+- Extended Bilibili readiness metadata with `official_api_contract`.
+- Added `GET /api/v1/platforms/bilibili/official-api-contract`.
+- Added `REAL_MODE_CONTRACT_ONLY` mapping for Bilibili real-mode requests.
+- Added contract and API tests.
+
+Known limitations:
+
+- Bilibili official API remains contract-only.
+- No real Bilibili API calls were added.
+- No credentials, login, cookies, QR login, captcha bypass, proxy rotation, anti-bot evasion, stealth, or private-data scraping were added.
+- Sentigraph integration remains paused.
+
+Next recommended step: review the Bilibili official API contract before planning any implementation phase.
+
+Validation run for Phase 21:
+
+- `node --test test/bilibili.contract.test.mjs test/api.bilibili-contract.test.mjs test/platforms.readiness.test.mjs test/api.platform-readiness.test.mjs test/api.crawl-start.test.mjs test/api.platform-batches.test.mjs test/platforms.mock-expansion.test.mjs`: 61 passed.
+- `npm test`: 297 passed.
+- `npm run check`: Checked 49 crawler files.
+- `python -m pytest`: 15 passed, 5 skipped.
+- `npm run build`: not run because no frontend files changed.
+- `.github/workflows/ci.yml`: absent.

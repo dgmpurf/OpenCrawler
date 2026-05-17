@@ -157,7 +157,7 @@ test('POST /api/v1/platforms/batch keeps Bilibili real mode blocked', async () =
 
   assert.equal(response.status, 400);
   assert.equal(payload.ok, false);
-  assert.equal(payload.error.message.includes('real mode is not available'), true);
+  assert.equal(payload.error.code.startsWith('REAL_MODE_'), true);
 });
 
 test('POST /api/v1/platforms/batch does not call real Bilibili APIs', async () => {
@@ -187,4 +187,3 @@ test('POST /api/v1/platforms/batch does not call real Bilibili APIs', async () =
     globalThis.fetch = originalFetch;
   }
 });
-

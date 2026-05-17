@@ -209,7 +209,7 @@ test('mock platform task API returns normalized unsupported and real-mode errors
     },
   });
   assert.equal(realMode.response.status, 400);
-  assert.equal(realMode.payload.error.message.includes('Real platform task mode is not available'), true);
+  assert.equal(realMode.payload.error.code.startsWith('REAL_MODE_'), true);
 });
 
 for (const platform of mockPlatforms) {

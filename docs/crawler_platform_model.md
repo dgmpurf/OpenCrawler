@@ -169,3 +169,13 @@ Replay checks validate normalized metadata, posts, details, comments, expected
 counts, mock safety metadata, disabled real mode, absence of credentials/cookies,
 export compatibility, and dedupe consistency. Snapshots use compact expectations
 and fingerprints instead of storing large raw text.
+
+## Public and official API readiness fields
+
+Platform adapters can expose capability metadata, but real mode availability is governed by readiness metadata. The readiness model adds `current_mode`, `risk_level`, `public_safe_candidate`, `official_api_candidate`, `blockers`, and `next_action`. Real-mode requests must pass the readiness guard before any platform task or batch execution.
+
+Allowed mock mode remains safe and synthetic. Real mode is blocked unless readiness and adapter metadata both declare it available, enabled, selectable, and unblocked.
+
+## Contract-only platform API design
+
+A platform can expose an official API contract before implementation. Contract-only means task shapes, safety rules, blockers, and rollout gates are documented, but `real_mode_available`, `real_mode_enabled`, and `selectable_for_real` stay false. Bilibili is the first platform using this contract-only state.

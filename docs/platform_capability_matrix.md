@@ -44,3 +44,13 @@ Mock task batches can now be saved, exported, and replayed without enabling real
   - `/api/v1/crawl/discover-and-start` builds crawl seeds from discovery results.
 - Other current adapters keep their existing safe platform behavior and are not
   auto-discovered through map seeds yet.
+
+## Public mode readiness overlay
+
+Capability metadata should be read together with `config/platform_readiness.json`. The readiness overlay records current mode, risk level, public-safe candidacy, official API candidacy, blockers, and next action. `/api/v1/adapters` includes this overlay under `readiness`, while `/api/v1/platforms/readiness` exposes the full matrix.
+
+Bilibili, Weibo, Zhihu, Tieba, and the mock Reddit platform task flow remain non-real by default. `selectable_for_real=false` unless a reviewed public-safe or official API implementation is added in a later phase.
+
+## Bilibili official API contract overlay
+
+Bilibili capability metadata remains mock-only, but readiness now includes `official_api_contract`. The contract records planned tasks and blockers without enabling real mode. Frontend and tooling should treat this as design metadata, not runtime capability.

@@ -630,3 +630,28 @@
 - Sentigraph integration remains paused.
 - Frontend debug dashboard was not changed in this phase; it already reads adapter metadata for platform discovery.
 - Real platform APIs, login, cookies, credentials, QR login, captcha solving, proxy rotation, stealth, anti-bot evasion, private-data scraping, live-smoke default enablement, and GitHub Actions CI remain out of scope.
+
+## Phase 20: Public Mode Readiness Design
+
+Public and official API readiness is now represented by docs, machine-readable config, API-visible adapter metadata, readiness endpoints, and a real-mode guard. Real platform modes remain disabled, Bilibili remains mock-only, Sentigraph remains paused, and GitHub Actions CI remains deleted.
+
+Validation run for Phase 20:
+
+- `npm test`: 285 passed.
+- `npm run check`: Checked 49 crawler files.
+- `python -m pytest`: 15 passed, 5 skipped.
+- `npm run build`: not run because no frontend files changed.
+- `.github/workflows/ci.yml`: absent.
+
+## Phase 21: Bilibili Official API Contract Design
+
+Bilibili now has a contract-only official API design, machine-readable contract config, readiness integration, API endpoint, and `REAL_MODE_CONTRACT_ONLY` guard response. Bilibili remains mock-only, real mode remains disabled, no credentials or real API calls were added, Sentigraph remains paused, and GitHub Actions CI remains deleted.
+
+Validation run for Phase 21:
+
+- `node --test test/bilibili.contract.test.mjs test/api.bilibili-contract.test.mjs test/platforms.readiness.test.mjs test/api.platform-readiness.test.mjs test/api.crawl-start.test.mjs test/api.platform-batches.test.mjs test/platforms.mock-expansion.test.mjs`: 61 passed.
+- `npm test`: 297 passed.
+- `npm run check`: Checked 49 crawler files.
+- `python -m pytest`: 15 passed, 5 skipped.
+- `npm run build`: not run because no frontend files changed.
+- `.github/workflows/ci.yml`: absent.
