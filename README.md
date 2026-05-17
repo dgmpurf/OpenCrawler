@@ -1048,3 +1048,35 @@ Recommended path:
 7. Optionally tag stable phases manually after validation passes.
 
 GitHub Actions is intentionally not used for this workflow. Public-safe adapters require fixture tests, benchmark coverage, public adapter audit coverage, and documentation updates before handoff.
+
+## Public adapter live smoke candidates
+
+OpenCrawler keeps optional live smoke candidates separate from normal validation. Candidate planning is metadata-only and disabled by default:
+
+```bash
+npm run smoke:live:plan
+```
+
+Live smoke must not run unless `OPENCRAWLER_LIVE_TEST=1` is set manually. `npm test`, `python -m pytest`, and `npm run validate:public-adapters` do not run live smoke.
+
+## Manual Live Smoke Runner
+
+Phase 29 adds a manual local runner for public-safe adapter smoke checks:
+
+```bash
+npm run smoke:live -- --dry-run
+```
+
+Actual live requests require an explicit environment flag and should be scoped to a public-safe adapter:
+
+```powershell
+$env:OPENCRAWLER_LIVE_TEST="1"
+npm run smoke:live -- --adapter generic_web
+```
+
+```cmd
+set OPENCRAWLER_LIVE_TEST=1
+npm run smoke:live -- --adapter generic_web
+```
+
+The runner is not part of `npm test`, `python -m pytest`, `npm run benchmark:fixtures`, `npm run audit:public-adapters`, or `npm run validate:public-adapters`. It rejects unsafe/private URLs, high-risk platform real modes, credential/cookie/login/proxy/captcha/stealth behavior, and keeps GitHub Actions CI deleted.

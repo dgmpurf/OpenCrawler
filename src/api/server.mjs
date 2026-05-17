@@ -60,6 +60,13 @@ import {
 } from '../platforms/readiness.mjs';
 import { assertRealModeAllowed } from '../platforms/real-mode-guard.mjs';
 import { loadBilibiliOfficialApiContract } from '../platforms/bilibili_contract.mjs';
+import {
+  buildLiveSmokePlan,
+  getLiveSmokeCandidate,
+  isLiveSmokeEnabled,
+  listLiveSmokeCandidates,
+  loadLiveSmokeCandidates,
+} from '../live/live-smoke-candidates.mjs';
 
 const DEFAULT_MAX_REQUEST_BYTES = 1024 * 1024;
 
@@ -438,6 +445,9 @@ export async function createApiServer(options = {}) {
   const readinessConfig = options.platformReadinessConfig || await loadPlatformReadiness(options.platformReadinessPath);
   const bilibiliOfficialApiContract =
     options.bilibiliOfficialApiContract || await loadBilibiliOfficialApiContract(options.bilibiliOfficialApiContractPath);
+  const liveSmokeCandidatesConfig =
+    options.liveSmokeCandidatesConfig || await loadLiveSmokeCandidates(options.liveSmokeCandidatesPath);
+  const liveSmokeEnv = options.liveSmokeEnv || process.env;
   const observability = options.observability || createObservabilityCollector();
   const resolveStore = () => configuredStorage || createLocalStore({ dataDir });
   const resolvePlatformBatchStore = () => options.platformBatchStore || createPlatformBatchStore({ dataDir });
@@ -686,6 +696,74 @@ export async function createApiServer(options = {}) {
       return writeJsonResponse(response, {
         ok: true,
         adapters: getAdapterList(),
+      });
+    }
+
+    if (
+      pathName === '/api/v1/live-smoke/candidates' ||
+      pathName.startsWith('/api/v1/live-smoke/candidates/') ||
+      pathName === '/api/v1/live-smoke/plan'
+    ) {
+      const auth = authorizeRequest(request, {
+        requireApiKey,
+        apiKey,
+      });
+      if (!auth.ok) {
+        return writeErrorResponse(response, unauthorized(auth.error));
+      }
+
+      if (pathName === '/api/v1/live-smoke/plan') {
+        if (request.method !== 'POST') {
+          return writeErrorResponse(response, methodNotAllowed(`Method ${request.method} is not supported for ${pathName}.`));
+        }
+        const parsedBody = await parseJsonBody(request, maxRequestBytes);
+        if (!parsedBody.ok) {
+          return writeErrorResponse(response, toResultError(parsedBody));
+        }
+        const plan = buildLiveSmokePlan(parsedBody.value || {}, liveSmokeCandidatesConfig, liveSmokeEnv);
+        if (!plan.ok) {
+          return writeCodeErrorResponse(
+            response,
+            404,
+            'LIVE_SMOKE_CANDIDATE_NOT_FOUND',
+            `Live smoke candidate not found: ${plan.missing.join(', ')}`,
+          );
+        }
+        return writeJsonResponse(response, plan);
+      }
+
+      if (request.method !== 'GET') {
+        return writeErrorResponse(response, methodNotAllowed(`Method ${request.method} is not supported for ${pathName}.`));
+      }
+
+      if (pathName === '/api/v1/live-smoke/candidates') {
+        return writeJsonResponse(response, {
+          ok: true,
+          enabled: isLiveSmokeEnabled(liveSmokeEnv),
+          requires_env: liveSmokeCandidatesConfig.requires_env,
+          enabled_by_default: false,
+          max_urls_per_run: liveSmokeCandidatesConfig.max_urls_per_run,
+          default_timeout_ms: liveSmokeCandidatesConfig.default_timeout_ms,
+          default_delay_ms: liveSmokeCandidatesConfig.default_delay_ms,
+          candidates: listLiveSmokeCandidates(liveSmokeCandidatesConfig),
+        });
+      }
+
+      const adapterId = decodeURIComponent(pathName.slice('/api/v1/live-smoke/candidates/'.length));
+      const candidate = getLiveSmokeCandidate(adapterId, liveSmokeCandidatesConfig);
+      if (!candidate) {
+        return writeCodeErrorResponse(
+          response,
+          404,
+          'LIVE_SMOKE_CANDIDATE_NOT_FOUND',
+          `Live smoke candidate not found: ${adapterId}`,
+        );
+      }
+      return writeJsonResponse(response, {
+        ok: true,
+        enabled: isLiveSmokeEnabled(liveSmokeEnv),
+        requires_env: liveSmokeCandidatesConfig.requires_env,
+        candidate,
       });
     }
 

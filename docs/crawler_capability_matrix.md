@@ -157,3 +157,14 @@ Current audit:
 - warnings: 0
 
 Benchmark warnings are classified by type. Current benchmark warnings are 3 `quality_borderline` generic fixture warnings and 8 accepted missing-snapshot warnings for newer public news adapters.
+
+## Optional live smoke candidate planning
+
+Public-safe adapters now have an optional live smoke candidate framework. It adds candidate metadata and dry-run planning only:
+
+- `config/live_smoke_candidates.json` stores disabled-by-default candidates.
+- `GET /api/v1/live-smoke/candidates` exposes metadata.
+- `POST /api/v1/live-smoke/plan` returns a dry-run plan without fetching network resources.
+- `npm run smoke:live:plan` prints the same local planning information.
+
+Live smoke remains manual and is not part of default tests or validation.

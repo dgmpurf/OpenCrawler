@@ -168,3 +168,13 @@ OpenCrawler now has a local maintenance workflow for public-safe adapters:
 - `scripts/generate-maintenance-report.mjs` writes a local ignored report under `reports/maintenance/`.
 
 This workflow intentionally does not use GitHub Actions.
+
+## Live smoke candidate planning
+
+Crawler capability now includes a disabled-by-default live smoke candidate framework. This gives maintainers a safe planning surface for optional public adapter live checks without adding live network calls to normal validation.
+
+## Phase 29 - Live Smoke Manual Runner
+
+Status: implemented.
+
+Added a manual local live smoke runner for public-safe adapters. `npm run smoke:live -- --dry-run` performs no network calls, while actual runs require `OPENCRAWLER_LIVE_TEST=1` and should be scoped with `--adapter <adapter_id>`. The runner excludes high-risk platform real modes, rejects unsafe/private URLs and credential/cookie/login/proxy/captcha/stealth behavior, writes optional local reports under ignored `reports/live-smoke/`, and remains outside normal validation.

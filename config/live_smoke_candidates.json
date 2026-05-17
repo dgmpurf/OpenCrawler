@@ -1,0 +1,66 @@
+{
+  "version": 1,
+  "enabled_by_default": false,
+  "requires_env": "OPENCRAWLER_LIVE_TEST=1",
+  "max_urls_per_run": 3,
+  "default_timeout_ms": 15000,
+  "default_delay_ms": 1500,
+  "candidates": {
+    "generic_web": {
+      "enabled": false,
+      "adapter_id": "generic_web",
+      "risk_level": "low",
+      "sample_urls": ["https://example.com"],
+      "checks": ["fetch", "extract"],
+      "notes": ["Stable public example page for manual generic extraction smoke planning."]
+    },
+    "the_paper": {
+      "enabled": false,
+      "adapter_id": "the_paper",
+      "risk_level": "medium",
+      "sample_urls": [],
+      "checks": ["fetch", "extract"],
+      "notes": ["Manual public article URL required before running optional live smoke."]
+    },
+    "jiemian": {
+      "enabled": false,
+      "adapter_id": "jiemian",
+      "risk_level": "medium",
+      "sample_urls": [],
+      "checks": ["fetch", "extract"],
+      "notes": ["Manual public article URL required before running optional live smoke."]
+    },
+    "36kr": {
+      "enabled": false,
+      "adapter_id": "36kr",
+      "risk_level": "medium",
+      "sample_urls": [],
+      "checks": ["fetch", "extract"],
+      "notes": ["Manual public article URL required before running optional live smoke."]
+    },
+    "huxiu": {
+      "enabled": false,
+      "adapter_id": "huxiu",
+      "risk_level": "medium",
+      "sample_urls": [],
+      "checks": ["fetch", "extract"],
+      "notes": ["Manual public article URL required before running optional live smoke."]
+    },
+    "caixin_public": {
+      "enabled": false,
+      "adapter_id": "caixin_public",
+      "risk_level": "medium",
+      "sample_urls": [],
+      "checks": ["fetch", "extract"],
+      "notes": ["Manual public article URL required before running optional live smoke."]
+    },
+    "sina_news": {
+      "enabled": false,
+      "adapter_id": "sina_news",
+      "risk_level": "medium",
+      "sample_urls": [],
+      "checks": ["fetch", "extract"],
+      "notes": ["Manual public article URL required before running optional live smoke."]
+    }
+  }
+}

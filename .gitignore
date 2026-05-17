@@ -16,6 +16,7 @@ crawl_output/
 data/
 exports/
 reports/maintenance/
+reports/live-smoke/
 universal-skeletons.json
 template-signatures.json
 coverage/

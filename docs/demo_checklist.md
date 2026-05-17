@@ -396,3 +396,27 @@ Use this local QA path for public-safe adapter maintenance:
 8. Run `python -m pytest`.
 9. Generate `reports/maintenance/latest_public_adapter_report.md` if a local handoff artifact is useful.
 10. Confirm `.github/workflows/ci.yml` remains absent.
+
+## Public adapter live smoke candidates
+
+Manual QA may inspect live smoke candidates without running them:
+
+1. Run `npm run smoke:live:plan`.
+2. Confirm `enabled=false` unless `OPENCRAWLER_LIVE_TEST=1` was set intentionally.
+3. Confirm high-risk platforms are absent.
+4. Confirm site-specific candidates with no stable URL show `manual_required=true`.
+5. Do not run live smoke during normal demo validation.
+
+## Manual Live Smoke Runner QA
+
+Use this only when an operator explicitly wants a local manual smoke check:
+
+1. Run `npm run smoke:live -- --dry-run`.
+2. Confirm the output says no network requests were made.
+3. Confirm skipped candidates and required env flags are visible.
+4. Confirm `npm test`, `python -m pytest`, `npm run benchmark:fixtures`, `npm run audit:public-adapters`, and `npm run validate:public-adapters` do not run live smoke.
+5. If an actual run is approved, set `OPENCRAWLER_LIVE_TEST=1`.
+6. Run `npm run smoke:live -- --adapter generic_web`.
+7. Confirm high-risk platform real modes are excluded.
+8. Confirm no login, cookies, credentials, captcha bypass, proxy rotation, stealth, anti-bot behavior, or private-data behavior is used.
+9. Confirm GitHub Actions CI remains deleted.

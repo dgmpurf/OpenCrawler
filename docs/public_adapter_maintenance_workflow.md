@@ -127,3 +127,45 @@ The report is written to `reports/maintenance/latest_public_adapter_report.md`, 
 - No Bilibili real API enablement.
 - No Sentigraph integration.
 - GitHub Actions must not be restored or added for this workflow.
+
+## Live smoke candidates
+
+Optional live smoke candidates are documented in `docs/public_adapter_live_smoke_candidates.md`. The candidate framework is disabled by default and planning-only unless `OPENCRAWLER_LIVE_TEST=1` is set manually.
+
+Do not add live smoke to `validate:public-adapters`, `npm test`, `python -m pytest`, or GitHub Actions.
+
+## Manual live smoke runner
+
+Use the Phase 29 runner only after local fixture validation, benchmark, and audit are green.
+
+Dry-run first:
+
+```bash
+npm run smoke:live -- --dry-run
+```
+
+Actual live smoke is manual and adapter-scoped:
+
+```bash
+OPENCRAWLER_LIVE_TEST=1 npm run smoke:live -- --adapter generic_web
+```
+
+Windows CMD:
+
+```cmd
+set OPENCRAWLER_LIVE_TEST=1
+npm run smoke:live -- --dry-run
+set OPENCRAWLER_LIVE_TEST=1
+npm run smoke:live -- --adapter generic_web
+```
+
+PowerShell:
+
+```powershell
+$env:OPENCRAWLER_LIVE_TEST="1"
+npm run smoke:live -- --dry-run
+$env:OPENCRAWLER_LIVE_TEST="1"
+npm run smoke:live -- --adapter generic_web
+```
+
+`npm run smoke:live` is not part of normal validation. It remains local-only, requires `OPENCRAWLER_LIVE_TEST=1` for actual network requests, and keeps high-risk platform real modes excluded.

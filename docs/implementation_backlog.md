@@ -160,3 +160,19 @@
 - Add compact benchmark snapshots for accepted public news fixtures when outputs stabilize.
 - Keep the maintenance report generator local-only and side-effect free.
 - Do not restore GitHub Actions CI for adapter maintenance.
+
+## Live smoke candidate backlog
+
+- Keep live smoke candidates disabled by default.
+- Add stable public sample URLs only after safety review.
+- Keep high-risk platform real modes excluded.
+- Keep `npm run smoke:live:plan` metadata-only.
+- Do not add live smoke to GitHub Actions.
+
+## Live smoke manual runner backlog
+
+- Keep `npm run smoke:live` manual and excluded from `npm test`, `python -m pytest`, benchmark, audit, and `validate:public-adapters`.
+- Require `OPENCRAWLER_LIVE_TEST=1` for actual network checks.
+- Prefer `--dry-run` and `--adapter <adapter_id>` before any public-safe manual run.
+- Keep high-risk real platform modes excluded.
+- Do not restore GitHub Actions for live smoke.

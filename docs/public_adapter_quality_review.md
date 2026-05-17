@@ -126,3 +126,9 @@ Accepted warnings:
 Phase 27 added a repeatable local maintenance workflow for public-safe adapters. Use `docs/public_adapter_maintenance_workflow.md` before adding, updating, deprecating, or tagging a public adapter.
 
 The quality audit remains the gate for metadata consistency. The maintenance workflow adds the operator sequence around it: scaffold review, tests, benchmark, audit, docs, optional report generation, and optional single-tag publishing.
+
+## Live smoke candidate follow-up
+
+Phase 28 added a metadata-only live smoke candidate framework for public-safe adapters. The public adapter quality audit remains fixture-based; live smoke candidates are optional, disabled by default, and excluded from normal validation.
+
+High-risk platform real modes are not candidates.

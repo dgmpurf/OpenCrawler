@@ -453,3 +453,26 @@ Next recommended step:
 - No new adapters were added. High-risk platform real modes remain blocked, and Bilibili official API remains contract-only and disabled.
 - Sentigraph integration remains paused, and GitHub Actions CI remains deleted.
 - Validation: focused maintenance tests 5 passed; `npm test` 363 passed; `npm run check` checked 54 crawler files; `python -m pytest` 15 passed, 5 skipped; `npm run benchmark:fixtures` 24/24 passed with 11 classified warnings; `npm run audit:public-adapters` passed with 7 public-safe adapters and 0 issues; `npm run validate:public-adapters` passed.
+
+## 2026-05-17 - Crawler Capability Phase 28: Public Adapter Live Smoke Candidates
+
+- Added disabled-by-default public adapter live smoke candidate framework with `config/live_smoke_candidates.json`.
+- Added `src/live/live-smoke-candidates.mjs` for config loading, validation, env gating, candidate lookup, and dry-run plan building.
+- Added metadata-only API endpoints: `GET /api/v1/live-smoke/candidates`, `GET /api/v1/live-smoke/candidates/{adapter_id}`, and `POST /api/v1/live-smoke/plan`.
+- Added `npm run smoke:live:plan` and `scripts/live-smoke-plan.mjs`; the planner performs no network calls and reports `OPENCRAWLER_LIVE_TEST=1` gating.
+- Added `docs/public_adapter_live_smoke_candidates.md` and updated public adapter maintenance, quality, capability, demo, and planning docs.
+- Candidate config includes `generic_web`, `the_paper`, `jiemian`, `36kr`, `huxiu`, `caixin_public`, and `sina_news`; all are disabled by default. Site-specific candidates require manual public URLs unless a stable safe URL is later reviewed.
+- Bilibili, Weibo, Zhihu, and Tieba real modes are excluded from candidates and remain blocked. Bilibili official API remains contract-only and disabled.
+- No live smoke was run, no live network calls were added to tests, Sentigraph remains paused, and GitHub Actions CI remains deleted.
+- Validation: focused live-smoke candidate tests 13 passed; `npm test` 376 passed; `npm run check` checked 54 crawler files; `python -m pytest` 15 passed, 5 skipped; `npm run benchmark:fixtures` 24/24 passed with 11 classified warnings; `npm run audit:public-adapters` passed with 7 public-safe adapters and 0 issues; `npm run validate:public-adapters` passed; `npm run smoke:live:plan` showed `Enabled now: false` and no network execution.
+
+## Phase 29 - Live Smoke Manual Runner
+
+- Added `scripts/live-smoke-runner.mjs` hardening for manual public-safe smoke checks.
+- Added dry-run behavior with no network calls.
+- Added normalized report output and optional ignored report path under `reports/live-smoke/`.
+- Added tests for env gating, dry-run safety, adapter filtering, unsafe URL rejection, high-risk platform rejection, package script safety, and GitHub Actions absence.
+- Live smoke remains disabled by default and outside normal validation.
+- High-risk platform real modes remain blocked.
+- Bilibili official API remains contract-only and disabled.
+- GitHub Actions CI remains deleted.
