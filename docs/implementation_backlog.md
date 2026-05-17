@@ -117,3 +117,26 @@
 - Define rate limits and request volume caps before real mode is considered.
 - Keep Bilibili `REAL_MODE_CONTRACT_ONLY` until official/public API implementation and review are complete.
 - Do not add login, cookies, QR login, captcha bypass, proxy rotation, stealth, anti-bot evasion, or private-data scraping.
+
+## Backlog: generic public mode hardening follow-up
+
+- Add more synthetic public article fixtures for safe selector/readability regression coverage.
+- Add benchmark trend reporting for the `public_mode` group once local reports are useful.
+- Surface extract/map public-safe metadata in the debug dashboard if additional frontend work resumes.
+- Expand public-safe source adapters only after fixture coverage, rate limits, observability, cache/dedup, and readiness docs are updated.
+- Do not let high-risk platform real modes inherit generic public mode automatically.
+
+## Backlog: public news adapter expansion follow-up
+
+- Add more synthetic 36Kr and Huxiu layout variants if fixture benchmark results reveal gaps.
+- Add public-safe adapter candidates only after selector profiles, readiness metadata, benchmark fixtures, and API tests are planned together.
+- Consider surfacing 36Kr/Huxiu examples in the debug dashboard only if the existing dynamic adapter list is not enough.
+- Keep comments, login, cookies, captcha bypass, proxy rotation, anti-bot evasion, private-data scraping, and high-risk platform real modes out of scope.
+
+## Public news adapter scaffold follow-up
+
+- Use `npm run scaffold:news-adapter -- --id <id> --display-name <name> --domains <domains> --url-patterns <patterns> --public-safe --dry-run` for new public news adapter drafts.
+- Review generated selectors and synthetic fixtures before registering the adapter.
+- Add readiness metadata manually from the printed draft.
+- Add benchmark cases and compact snapshots after fixture output stabilizes.
+- Keep high-risk platform real modes blocked unless a separate readiness review explicitly enables them.

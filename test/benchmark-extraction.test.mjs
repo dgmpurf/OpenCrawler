@@ -2,6 +2,7 @@ import assert from 'node:assert/strict';
 import { afterEach, test } from 'node:test';
 
 import {
+  benchmarkGroup,
   createBenchmarkSnapshot,
   loadBenchmarkCases,
   qualityGrade,
@@ -53,6 +54,17 @@ test('quality grade calculation works', () => {
   assert.equal(qualityGrade(0.1), 'failed');
 });
 
+test('public-mode benchmark group is assigned to public sources', () => {
+  assert.equal(benchmarkGroup({ adapter: 'generic_web' }), 'public_mode');
+  assert.equal(benchmarkGroup({ adapter: 'the_paper' }), 'public_mode');
+  assert.equal(benchmarkGroup({ adapter: 'jiemian' }), 'public_mode');
+  assert.equal(benchmarkGroup({ adapter: '36kr' }), 'public_mode');
+  assert.equal(benchmarkGroup({ adapter: 'huxiu' }), 'public_mode');
+  assert.equal(benchmarkGroup({ adapter: 'rss' }), 'public_mode');
+  assert.equal(benchmarkGroup({ adapter: 'sitemap' }), 'public_mode');
+  assert.equal(benchmarkGroup({ adapter: 'bilibili' }), 'platform_mock');
+});
+
 test('snapshot hash is deterministic', () => {
   const first = createBenchmarkSnapshot({
     title: 'Stable',
@@ -88,6 +100,9 @@ test('benchmark report includes by_adapter stats', async () => {
   assert.equal(report.by_adapter.rss.total, 1);
   assert.equal(report.by_adapter.rss.passed, 1);
   assert.equal(report.by_adapter.rss.avg_quality, 1);
+  assert.equal(report.by_group.public_mode.total, 1);
+  assert.equal(report.by_group.public_mode.passed, 1);
+  assert.equal(report.by_group.public_mode.low_quality_count, 0);
 });
 
 test('benchmark runner does not perform network calls', async () => {

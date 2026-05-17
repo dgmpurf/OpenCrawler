@@ -655,3 +655,110 @@ Validation run for Phase 21:
 - `python -m pytest`: 15 passed, 5 skipped.
 - `npm run build`: not run because no frontend files changed.
 - `.github/workflows/ci.yml`: absent.
+
+## Phase 22: Generic Public Mode Hardening
+
+Changed files:
+
+- `src/adapters/generic-web.mjs`
+- `src/adapters/the-paper.mjs`
+- `src/adapters/jiemian.mjs`
+- `src/api/server.mjs`
+- `src/discovery/feed_seed_builder.mjs`
+- `src/parser/boilerplate-cleaner.mjs`
+- `config/platform_readiness.json`
+- `scripts/benchmark-extraction.mjs`
+- `test/adapters.registry.test.mjs`
+- `test/benchmark-extraction.test.mjs`
+- `test/public-mode.hardening.test.mjs`
+- `tests/fixtures/public_mode/*.html`
+- `tests/fixtures/public_mode/*.xml`
+- `package.json`
+- `README.md`
+- `docs/generic_public_mode_audit.md`
+- `docs/crawler_capability_matrix.md`
+- `docs/platform_capability_matrix.md`
+- `docs/platform_real_mode_matrix.md`
+- `docs/public_mode_readiness.md`
+- `docs/demo_checklist.md`
+- `docs/development_plan.md`
+- `docs/implementation_backlog.md`
+- `docs/progress.md`
+- `progress.md`
+
+Summary:
+
+- Hardened the safe public crawling path for `generic_web`, The Paper, Jiemian, RSS/Atom, sitemap, public HTML article extraction, discovery metadata, and extraction preview metadata.
+- Marked generic public mode and public article adapters as `public_safe` and selectable for the allowed public real path while keeping high-risk platform real modes blocked.
+- Added public-mode fixtures for JSON-LD, OpenGraph, readability fallback, boilerplate noise, canonical URL, RSS article seeds, sitemap article seeds, The Paper, and Jiemian.
+- Added public-mode regression tests for extraction quality, seed generation, safety validation, preview metadata, and map metadata.
+- Fixed feed/sitemap seed exclusion filtering so empty exclude patterns no longer reject every seed.
+- Improved boilerplate cleanup for inline public-page noise such as recommendation labels, advertisement labels, and copyright labels.
+- Added a `public_mode` benchmark group with total, pass/fail, average quality, and low-quality counts.
+
+Known limitations:
+
+- Public HTML extraction remains heuristic and fixture-driven by default.
+- Optional browser rendering remains disabled by default.
+- The Paper and Jiemian remain detail-only public adapters; comments are unsupported.
+- Live smoke remains manual and skipped by default.
+- Sentigraph integration remains paused.
+- Bilibili official API mode remains contract-only and disabled.
+
+Validation run for Phase 22:
+
+- `node --test test/public-mode.hardening.test.mjs test/benchmark-extraction.test.mjs`: 26 passed.
+- `npm test`: 315 passed.
+- `npm run check`: Checked 49 crawler files.
+- `python -m pytest`: 15 passed, 5 skipped.
+- `npm run build`: not run because no frontend files changed.
+- `.github/workflows/ci.yml`: absent.
+
+Next recommended step: use the public-mode benchmark group and audit findings to add more safe synthetic article layouts before expanding any additional public-source adapters.
+
+## Crawler Capability Phase 23 - Public News Adapter Expansion
+
+Changed files:
+- Added fixture-first public article adapters for 36Kr and Huxiu.
+- Added selector profiles under site_profiles/36kr.json and site_profiles/huxiu.json.
+- Registered 36Kr and Huxiu before generic_web so site-specific extraction wins when URLs match.
+- Added public-mode synthetic fixtures, adapter/API tests, readiness metadata, URL classification coverage, and benchmark cases.
+- Updated public-mode and platform documentation to describe 36Kr/Huxiu as public_safe article adapters.
+
+Validation run:
+- npm test: 330 passed.
+- npm run check: Checked 52 crawler files.
+- python -m pytest: 15 passed, 5 skipped.
+- npm run benchmark:fixtures: 20/20 passed, 0 failed, 7 warnings.
+
+Known limitations:
+- 36Kr and Huxiu comments are not implemented.
+- Fixture benchmark snapshots for the new 36Kr/Huxiu cases are intentionally missing for now and reported as warnings only.
+- Extraction remains public HTML/metadata/selector/readability based; no login, cookies, proxy, captcha, or anti-bot behavior was added.
+- Bilibili official API remains contract-only and disabled.
+- Sentigraph integration remains paused.
+
+Next recommended step:
+- Add compact benchmark snapshots for 36Kr/Huxiu once the synthetic fixture outputs are accepted as stable, then consider the next public_safe news adapter candidate.
+
+## Crawler Capability Phase 24 - Public News Adapter Template Generator
+
+Changed files:
+- Added scripts/scaffold-news-adapter.mjs for public-safe news adapter scaffolding.
+- Added test/scaffold-news-adapter.test.mjs and wired it into npm test.
+- Added npm run scaffold:news-adapter.
+- Added docs/news_adapter_scaffold.md and updated README, crawler capability, development plan, backlog, and demo checklist docs.
+
+Validation run:
+- node --test test/scaffold-news-adapter.test.mjs: 9 passed.
+- npm test: 339 passed.
+- npm run check: Checked 52 crawler files.
+- python -m pytest: 15 passed, 5 skipped.
+
+Known limitations:
+- The scaffold prints a readiness metadata draft instead of editing config/platform_readiness.json automatically.
+- Generated adapters still require manual registry wiring and benchmark follow-up.
+- The scaffold only supports public-safe article adapters; it does not support comments, login, cookies, credentials, captcha bypass, proxy rotation, anti-bot behavior, private data, Bilibili real API, or Sentigraph integration.
+
+Next recommended step:
+- Use the scaffold in a temporary output directory for the next candidate public news adapter, then promote only the reviewed profile, fixtures, readiness entry, and registry changes.

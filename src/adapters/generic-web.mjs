@@ -475,14 +475,14 @@ const genericWebCapabilities = {
   creator: false,
   comments: false,
   nestedComments: false,
-  feed: false,
-  sitemap: false,
+  feed: true,
+  sitemap: true,
   genericWeb: true,
   mock: false,
   publicMode: true,
   officialApiPlanned: false,
-  realModeAvailable: false,
-  realModeEnabled: false,
+  realModeAvailable: true,
+  realModeEnabled: true,
   requiresCredentials: false,
 };
 
@@ -490,7 +490,8 @@ export const genericWebAdapter = {
   id: 'generic-web',
   name: 'Generic Web',
   displayName: 'Generic Web',
-  mode: 'public',
+  mode: 'public_safe',
+  selectableForReal: true,
   supportedTasks: [TASK_GENERIC_WEB, TASK_DETAIL],
   safetyStatus: {
     publicWebOnly: true,

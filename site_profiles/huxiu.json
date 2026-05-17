@@ -1,0 +1,95 @@
+{
+  "site": "huxiu",
+  "version": 1,
+  "kind": "article",
+  "article": {
+    "title": {
+      "selectors": [
+        "meta[property='og:title']",
+        "h1",
+        "title",
+        ".article-title",
+        ".t-h1",
+        ".title"
+      ],
+      "attr": "content",
+      "fallbackAttr": "text"
+    },
+    "content": {
+      "selectors": [
+        "article",
+        "main",
+        "[role='main']",
+        ".article-content",
+        ".article-wrap",
+        ".article-detail",
+        ".content",
+        ".article-body"
+      ],
+      "attr": "text"
+    },
+    "author": {
+      "selectors": [
+        "meta[name='author']",
+        ".author",
+        ".article-author",
+        ".user-name",
+        ".source"
+      ],
+      "attr": "content",
+      "fallbackAttr": "text"
+    },
+    "publishedAt": {
+      "selectors": [
+        "time[datetime]",
+        "meta[property='article:published_time']",
+        ".date",
+        ".time",
+        ".article-time",
+        ".published"
+      ],
+      "attr": "datetime",
+      "fallbackAttr": "content"
+    },
+    "updatedAt": {
+      "selectors": [
+        "meta[property='article:modified_time']",
+        "time[datetime]",
+        ".updated",
+        ".modified"
+      ],
+      "attr": "content",
+      "fallbackAttr": "datetime"
+    },
+    "description": {
+      "selectors": [
+        "meta[name='description']",
+        "meta[property='og:description']"
+      ],
+      "attr": "content"
+    },
+    "images": {
+      "selectors": [
+        "meta[property='og:image']",
+        "meta[name='twitter:image']",
+        "img[src]"
+      ],
+      "attr": "content",
+      "fallbackAttr": "src"
+    },
+    "links": {
+      "selectors": [
+        "a[href]"
+      ],
+      "attr": "href"
+    },
+    "canonicalUrl": {
+      "selectors": [
+        "link[rel='canonical']",
+        "meta[property='og:url']"
+      ],
+      "attr": "href",
+      "fallbackAttr": "content"
+    }
+  }
+}

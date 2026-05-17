@@ -2,9 +2,11 @@
 
 | Platform | Current mode | Mock available | Public-safe candidate | Official API candidate | Real mode available | Selectable for real | Requires credentials | Risk level | Blockers | Next action |
 | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |
-| `generic_web` | `public_safe` | false | true | false | true | true | false | medium | JS-heavy pages may need optional renderer | Continue extraction and renderer QA |
-| `the_paper` | `public_safe` | false | true | false | true | true | false | medium | Comments not supported | Maintain fixture benchmark coverage |
-| `jiemian` | `public_safe` | false | true | false | true | true | false | medium | Comments not supported | Maintain fixture benchmark coverage |
+| `generic_web` | `public_safe` | false | true | false | true | true | false | medium | none | Continue extraction and renderer QA |
+| `the_paper` | `public_safe` | false | true | false | true | true | false | medium | none | Maintain fixture benchmark coverage |
+| `jiemian` | `public_safe` | false | true | false | true | true | false | medium | none | Maintain fixture benchmark coverage |
+| `36kr` | `public_safe` | false | true | false | true | true | false | medium | none | Maintain public article fixture tests |
+| `huxiu` | `public_safe` | false | true | false | true | true | false | medium | none | Maintain public article fixture tests |
 | `reddit` | `mock` plus legacy public comments where preserved | true | true | true | false | false | false | medium | real-mode safety review required | Design official/public-safe contract separately |
 | `weibo` | `mock` plus legacy public comments where preserved | true | limited | unclear | false | false | false | high | real-mode safety review required | Keep mock-only until safe path is reviewed |
 | `bilibili` | `mock` | true | false unless reviewed | true | false | false | false | high | official API not implemented, credentials not configured, safety review required | Design official API contract |
@@ -16,3 +18,7 @@ The machine-readable source of truth is `config/platform_readiness.json`. API me
 ## Bilibili contract update
 
 Bilibili now has `status=contract_only` in `config/bilibili_official_api_contract.json`. Planned tasks are `search`, `detail`, `comments`, and `creator`; all remain `implemented=false` and `enabled=false`.
+
+## Phase 22 public-mode hardening note
+
+Generic public web, The Paper, and Jiemian are the allowed public-safe path. Bilibili, Weibo, Zhihu, Tieba, and other high-risk social platform real modes remain blocked unless a separate public/official API implementation passes the readiness checklist.

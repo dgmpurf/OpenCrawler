@@ -114,3 +114,27 @@ Next recommended step: review the readiness model against one low-risk public-sa
 ## Phase 21 update: Bilibili Official API Contract Design
 
 Added a contract-only Bilibili official/public API design. The contract defines future search, detail, comments, and creator task shapes, required configuration, safety constraints, error states, testing strategy, and rollout gates. Real Bilibili API calls remain unimplemented and disabled.
+
+## Phase 22 update: Generic Public Mode Hardening
+
+- Harden the safe public crawling path instead of enabling high-risk real platform modes.
+- Keep `generic_web` as the generic public owner for public HTML, RSS/Atom, sitemap, discovery, seed generation, and extraction preview.
+- Keep The Paper and Jiemian as public-safe detail-only article adapters.
+- Use fixture-only public-mode regression tests and the `public_mode` benchmark group as the default quality signal.
+- Keep Bilibili official API contract-only, Sentigraph paused, and GitHub Actions CI deleted.
+
+## Phase 23 update: Public News Adapter Expansion
+
+- Add 36Kr and Huxiu as fixture-first public article adapters on the safe public-mode path.
+- Keep adapters detail-only and comment-free until a separate public-safe requirement exists.
+- Maintain synthetic fixtures and benchmark coverage before expanding selectors or adding more public news sources.
+- Keep high-risk social platform real modes blocked and Bilibili official API contract-only.
+
+## Phase 24 - Public News Adapter Template Generator
+
+Status: implemented.
+
+The project now has `npm run scaffold:news-adapter` for creating public-safe news adapter drafts. The script validates adapter ids and domains, supports dry-run planning, refuses overwrites without `--force`, generates synthetic fixtures, prints a readiness metadata draft, and leaves registry/readiness review as explicit manual follow-up.
+
+Next planning item:
+- Add benchmark snapshot generation for scaffolded adapters once their synthetic fixtures are accepted as stable.

@@ -6,11 +6,18 @@ const NOISE_PATTERNS = [
   /^相关阅读$/,
   /^责任编辑[:：]?.*$/i,
   /^广告$/,
+  /^advertisement$/i,
   /^copyright\b/i,
   /^all rights reserved\.?$/i,
   /login required/i,
   /please log in/i,
   /sign in to continue/i,
+];
+
+const INLINE_NOISE_PATTERNS = [
+  /\brecommended reading\b/gi,
+  /\badvertisement\b/gi,
+  /\bcopyright\b/gi,
 ];
 
 function splitLines(text) {
@@ -28,18 +35,24 @@ export function cleanBoilerplate(text = {}) {
   let removedCount = 0;
 
   for (const line of lines) {
-    const normalizedKey = line.toLowerCase();
+    const cleanedLine = INLINE_NOISE_PATTERNS.reduce((value, pattern) => value.replace(pattern, ''), line)
+      .replace(/\s{2,}/g, ' ')
+      .trim();
+    const normalizedKey = cleanedLine.toLowerCase();
     const previous = seen.get(normalizedKey) || 0;
-    const isRepeatedShort = line.length <= 18 && previous >= 1;
-    const isDuplicateLong = line.length > 18 && previous >= 1;
-    const isNoise = NOISE_PATTERNS.some((pattern) => pattern.test(line));
+    const isRepeatedShort = cleanedLine.length <= 18 && previous >= 1;
+    const isDuplicateLong = cleanedLine.length > 18 && previous >= 1;
+    const isNoise = !cleanedLine || NOISE_PATTERNS.some((pattern) => pattern.test(cleanedLine));
     seen.set(normalizedKey, previous + 1);
 
     if (isNoise || isRepeatedShort || isDuplicateLong) {
       removedCount += 1;
       continue;
     }
-    kept.push(line);
+    if (cleanedLine !== line) {
+      removedCount += 1;
+    }
+    kept.push(cleanedLine);
   }
 
   const cleaned = kept.join('\n\n').trim();

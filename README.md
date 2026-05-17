@@ -976,3 +976,38 @@ Example:
 ```bash
 curl http://127.0.0.1:8787/api/v1/platforms/bilibili/official-api-contract
 ```
+
+## Generic Public Mode Hardening
+
+Generic public crawling is the safe real-mode path for OpenCrawler. `generic_web`, The Paper, Jiemian, RSS/Atom, sitemap, public HTML article extraction, JSON-LD/OpenGraph/canonical metadata, selector profiles, readability extraction, quality scoring, and map-to-seed-to-extract flows are hardened with fixture-only tests.
+
+`/api/v1/extract/preview` now exposes public-safe metadata such as `mode=public_safe`, `adapter_id=generic_web`, `public_mode=true`, `requires_credentials=false`, extraction quality, warnings, and safety flags. `/api/v1/map` now exposes public-safe discovery metadata such as `same_domain_only=true`, blocked unsafe URL count, and discovery sources.
+
+High-risk platform real modes remain disabled. Bilibili official API mode remains contract-only. No login, cookies, credentials, captcha bypass, proxy rotation, anti-bot evasion, private-data scraping, Sentigraph integration, or GitHub Actions workflow was added.
+
+## Public News Adapter Expansion
+
+OpenCrawler now includes fixture-first public article adapters for 36Kr and Huxiu. They use the same safe public extraction path as generic public mode: public fetch safety checks, selector profiles, Content Extraction v2, JSON-LD/OpenGraph/canonical metadata, readability fallback, boilerplate cleanup, and extraction quality metadata.
+
+Both adapters are `public_safe` detail-only article adapters. They do not implement comments, search, creator crawling, login, cookies, credentials, captcha bypass, proxy rotation, anti-bot evasion, private-data scraping, Sentigraph export, or high-risk platform real modes.
+
+Examples:
+
+```bash
+curl http://127.0.0.1:8787/api/v1/adapters/36kr
+curl http://127.0.0.1:8787/api/v1/adapters/huxiu
+```
+
+Bilibili official API mode remains contract-only and disabled.
+
+## Public News Adapter Template Generator
+
+OpenCrawler includes a public-safe scaffold command for new news article adapters:
+
+```bash
+npm run scaffold:news-adapter -- --id caixin --display-name "Caixin public pages" --domains "caixin.com,www.caixin.com" --url-patterns "/article/,/.html" --public-safe --dry-run
+```
+
+The generator creates a site profile, adapter skeleton, synthetic public-mode fixtures, a test skeleton, and a readiness metadata draft. It is public-web-only: no login, cookies, credentials, captcha bypass, proxy rotation, anti-bot behavior, private-data scraping, Bilibili real API, or Sentigraph integration is added.
+
+See `docs/news_adapter_scaffold.md` for the full workflow.

@@ -244,8 +244,8 @@ const thePaperCapabilities = {
   mock: false,
   publicMode: true,
   officialApiPlanned: false,
-  realModeAvailable: false,
-  realModeEnabled: false,
+  realModeAvailable: true,
+  realModeEnabled: true,
   requiresCredentials: false,
 };
 
@@ -253,7 +253,8 @@ export const thePaperAdapter = {
   id: 'the-paper',
   name: 'The Paper / 澎湃新闻',
   displayName: 'The Paper / 澎湃新闻',
-  mode: 'public',
+  mode: 'public_safe',
+  selectableForReal: true,
   supportedTasks: [TASK_DETAIL],
   safetyStatus: {
     publicWebOnly: true,

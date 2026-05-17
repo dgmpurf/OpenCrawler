@@ -14,6 +14,8 @@ test('registry returns registered adapters', () => {
   assert.equal(ids.includes('weibo'), true);
   assert.equal(ids.includes('the-paper'), true);
   assert.equal(ids.includes('jiemian'), true);
+  assert.equal(ids.includes('36kr'), true);
+  assert.equal(ids.includes('huxiu'), true);
   assert.equal(ids.includes('generic-web'), true);
 });
 
@@ -73,6 +75,11 @@ test('generic adapter handles ordinary safe https URL', () => {
   assert.equal(adapter?.id, 'generic-web');
 });
 
+test('findAdapter matches public news adapters before generic fallback', () => {
+  assert.equal(findAdapter('https://www.36kr.com/p/123456')?.id, '36kr');
+  assert.equal(findAdapter('https://www.huxiu.com/article/123456.html')?.id, 'huxiu');
+});
+
 test('unsafe URL does not get processed', () => {
   const adapters = findAdapters('http://localhost/');
   assert.equal(adapters.length, 0);
@@ -99,6 +106,8 @@ test('findAdaptersByTask includes task-capable adapters', () => {
   assert.equal(detailAdapters.includes('generic-web'), true);
   assert.equal(detailAdapters.includes('the-paper'), true);
   assert.equal(detailAdapters.includes('jiemian'), true);
+  assert.equal(detailAdapters.includes('36kr'), true);
+  assert.equal(detailAdapters.includes('huxiu'), true);
   assert.equal(genericWebAdapters.includes('generic-web'), true);
   assert.equal(genericWebAdapters.includes('bilibili'), false);
 });
@@ -109,5 +118,5 @@ test('getAdapterCapabilities returns normalized metadata', () => {
   assert.equal(caps?.comments, false);
   assert.equal(caps?.publicMode, true);
   assert.equal(caps?.mock, false);
-  assert.equal(caps?.realModeEnabled, false);
+  assert.equal(caps?.realModeEnabled, true);
 });

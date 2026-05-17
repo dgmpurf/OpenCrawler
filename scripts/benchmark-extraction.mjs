@@ -5,6 +5,8 @@ import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 
 import { extractBilibiliMockComments, normalizeBilibiliReply } from '../src/adapters/bilibili.mjs';
+import { extract36KrContent } from '../src/adapters/36kr.mjs';
+import { extractHuxiuContent } from '../src/adapters/huxiu.mjs';
 import { extractJiemianContent } from '../src/adapters/jiemian.mjs';
 import { normalizeRedditComment } from '../src/adapters/reddit.mjs';
 import { extractThePaperContent } from '../src/adapters/the-paper.mjs';
@@ -89,6 +91,42 @@ export const BENCHMARK_CASES = [
     fixture: 'jiemian/article_alt_layout.html',
     expected: 'expected/jiemian.article_alt_layout.json',
     url: 'https://www.jiemian.com/article/100003.html',
+  },
+  {
+    id: '36kr.article_basic',
+    type: 'article',
+    adapter: '36kr',
+    group: 'public_mode',
+    fixture: '36kr/article_basic.html',
+    expected: 'expected/36kr.article_basic.json',
+    url: 'https://www.36kr.com/p/300001',
+  },
+  {
+    id: '36kr.article_jsonld',
+    type: 'article',
+    adapter: '36kr',
+    group: 'public_mode',
+    fixture: '36kr/article_jsonld.html',
+    expected: 'expected/36kr.article_jsonld.json',
+    url: 'https://www.36kr.com/p/300002',
+  },
+  {
+    id: 'huxiu.article_basic',
+    type: 'article',
+    adapter: 'huxiu',
+    group: 'public_mode',
+    fixture: 'huxiu/article_basic.html',
+    expected: 'expected/huxiu.article_basic.json',
+    url: 'https://www.huxiu.com/article/400001.html',
+  },
+  {
+    id: 'huxiu.article_opengraph',
+    type: 'article',
+    adapter: 'huxiu',
+    group: 'public_mode',
+    fixture: 'huxiu/article_opengraph.html',
+    expected: 'expected/huxiu.article_opengraph.json',
+    url: 'https://www.huxiu.com/article/400002.html',
   },
   {
     id: 'feeds.rss_basic',
@@ -196,6 +234,16 @@ export function qualityGrade(quality) {
     return 'weak';
   }
   return 'failed';
+}
+
+export function benchmarkGroup(testCase = {}) {
+  if (testCase.group) {
+    return testCase.group;
+  }
+  if (['generic_web', 'the_paper', 'jiemian', '36kr', 'huxiu', 'rss', 'atom', 'sitemap'].includes(testCase.adapter)) {
+    return 'public_mode';
+  }
+  return 'platform_mock';
 }
 
 export function createBenchmarkSnapshot(result = {}) {
@@ -315,6 +363,22 @@ async function runArticleCase(testCase, content, profile) {
   if (testCase.adapter === 'jiemian') {
     return normalizeArticleOutput(
       await extractJiemianContent(testCase.url, {
+        fetchHtml: makeFixtureFetch(content, testCase.url),
+      }),
+      testCase.adapter,
+    );
+  }
+  if (testCase.adapter === '36kr') {
+    return normalizeArticleOutput(
+      await extract36KrContent(testCase.url, {
+        fetchHtml: makeFixtureFetch(content, testCase.url),
+      }),
+      testCase.adapter,
+    );
+  }
+  if (testCase.adapter === 'huxiu') {
+    return normalizeArticleOutput(
+      await extractHuxiuContent(testCase.url, {
         fetchHtml: makeFixtureFetch(content, testCase.url),
       }),
       testCase.adapter,
@@ -460,6 +524,7 @@ export async function runBenchmark(options = {}) {
     results.push({
       fixture: testCase.fixture,
       adapter: testCase.adapter,
+      group: benchmarkGroup(testCase),
       type: testCase.type,
       passed: validation.passed,
       quality: Number(asNumber(actual.quality, 0).toFixed(4)),
@@ -490,6 +555,32 @@ export async function runBenchmark(options = {}) {
     stats.avg_quality = Number((stats.avg_quality / Math.max(1, stats.total)).toFixed(4));
   }
 
+  const byGroup = {};
+  for (const result of results) {
+    if (!byGroup[result.group]) {
+      byGroup[result.group] = {
+        total: 0,
+        passed: 0,
+        failed: 0,
+        avg_quality: 0,
+        low_quality_count: 0,
+      };
+    }
+    byGroup[result.group].total += 1;
+    if (result.passed) {
+      byGroup[result.group].passed += 1;
+    } else {
+      byGroup[result.group].failed += 1;
+    }
+    byGroup[result.group].avg_quality += result.quality;
+    if (result.quality < 0.5) {
+      byGroup[result.group].low_quality_count += 1;
+    }
+  }
+  for (const stats of Object.values(byGroup)) {
+    stats.avg_quality = Number((stats.avg_quality / Math.max(1, stats.total)).toFixed(4));
+  }
+
   const failed = results.filter((result) => !result.passed).length;
   const warnings = results.reduce((count, result) => count + result.warnings.length, 0);
   return {
@@ -499,6 +590,7 @@ export async function runBenchmark(options = {}) {
     failed,
     warnings,
     by_adapter: byAdapter,
+    by_group: byGroup,
     results,
   };
 }

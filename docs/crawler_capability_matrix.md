@@ -108,3 +108,30 @@ preview explainability without enabling unsafe platform modes.
 ## Phase 20: Public and Official API Readiness
 
 OpenCrawler now separates mock, public-safe, official-api-planned, official-api-ready, disabled, and config-blocked platform modes. This adds API-visible readiness metadata without enabling real platform crawling. Social platforms remain mock-first, Bilibili remains mock-only, and real-mode requests are blocked by a shared guard until a separate reviewed implementation exists.
+
+## Phase 22: Generic Public Mode Hardening
+
+- `generic_web`, The Paper, and Jiemian now explicitly represent the safe public real-mode path.
+- Public-mode fixture coverage exercises JSON-LD, OpenGraph, readability fallback, boilerplate cleaning, canonical URLs, RSS-to-seed, sitemap-to-seed, and public article adapters.
+- Extract preview responses include public-safe mode, adapter, credential, extraction, and safety metadata without breaking the existing shape.
+- Map responses include public-safe mode, same-domain default, blocked unsafe URL count, and discovery source metadata.
+- Fixture benchmarks now include a `public_mode` group with total, pass/fail, average quality, and low-quality counts.
+- High-risk platform real modes remain disabled, and Bilibili official API mode remains contract-only.
+
+## Phase 23: Public News Adapter Expansion
+
+- Added fixture-first public article adapters for 36Kr and Huxiu.
+- Both adapters are `public_safe`, `detail=true`, `comments=false`, `requires_credentials=false`, and `selectable_for_real=true` for public article pages only.
+- Added selector profiles, synthetic fixtures, benchmark cases, and registry/API tests for both adapters.
+- Discovery classification now treats 36Kr `/p/` URLs and Huxiu `/article/*.html` URLs as article-like without enabling social-platform real modes.
+- No login, cookies, credentials, captcha bypass, proxy rotation, anti-bot evasion, private-data scraping, Sentigraph integration, or GitHub Actions workflow was added.
+
+## Phase 24 - Public news adapter scaffold
+
+The crawler capability matrix now includes a scaffold workflow for adding fixture-first public news adapters. The scaffold generates selector profiles, adapter skeletons, synthetic fixtures, tests, and readiness metadata drafts for public-safe article extraction only.
+
+Scope:
+- Public HTML article pages.
+- Selector profile extraction plus Content Extraction v2 fallback.
+- Local fixture tests and local validation only.
+- No login, cookies, credentials, captcha bypass, proxy rotation, anti-bot behavior, private-data scraping, Bilibili real API, or Sentigraph integration.

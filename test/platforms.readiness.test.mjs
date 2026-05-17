@@ -57,7 +57,18 @@ test('listPlatformReadiness returns all configured platforms', async () => {
   const platforms = await listPlatformReadiness();
   const ids = platforms.map((platform) => platform.platform_id).sort();
 
-  assert.deepEqual(ids, ['bilibili', 'generic_web', 'jiemian', 'reddit', 'the_paper', 'tieba', 'weibo', 'zhihu']);
+  assert.deepEqual(ids, [
+    '36kr',
+    'bilibili',
+    'generic_web',
+    'huxiu',
+    'jiemian',
+    'reddit',
+    'the_paper',
+    'tieba',
+    'weibo',
+    'zhihu',
+  ]);
 });
 
 test('mergeReadinessIntoAdapterMetadata adds readiness without breaking existing fields', async () => {

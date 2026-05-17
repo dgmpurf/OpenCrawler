@@ -31,3 +31,13 @@ High-risk social platforms remain `mock` or `official_api_planned` until a safe 
 Bilibili now has a dedicated official API contract document and machine-readable contract config. This does not change runtime capability: Bilibili remains `mock`, `real_mode_available=false`, `real_mode_enabled=false`, and `selectable_for_real=false`.
 
 If a user requests Bilibili real mode, the API returns `REAL_MODE_CONTRACT_ONLY` because the official API path is documented but not implemented.
+
+## Generic public mode is the allowed real path
+
+`generic_web`, The Paper, Jiemian, RSS/Atom, sitemap, and public HTML article extraction are the current safe real-mode surfaces. They are marked `public_safe`, require no credentials, and keep login, cookies, captcha bypass, proxy rotation, anti-bot evasion, and private-data scraping out of scope.
+
+High-risk social platform modes do not inherit generic public mode. Bilibili remains `mock` with official API status `contract_only` until a separate reviewed implementation is added.
+
+## Public news adapters
+
+36Kr and Huxiu join The Paper and Jiemian as public-safe article detail adapters. They are fixture-first, credential-free, comment-free, and use the public extraction pipeline. Their real-mode availability means only public article page extraction is selectable; it does not imply social-platform crawling, login, cookies, or private-data access.

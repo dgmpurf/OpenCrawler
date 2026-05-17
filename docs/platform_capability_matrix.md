@@ -5,14 +5,16 @@ OpenCrawler (safe public/mock-first scope).
 
 | platform | search | detail | comments | nested_comments | creator | mock_available | public_mode_available | official_api_planned | real_mode_enabled | requires_credentials | discovery | safety_notes |
 | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |
-| generic_web | no | yes | no | no | no | no | yes | no | no | no | yes | Firecrawl-like discovery from sitemap, robots, RSS/Atom, anchors, canonical, OG. |
+| generic_web | no | yes | no | no | no | no | yes | no | yes | no | yes | Public-safe generic web mode; supports public HTML detail extraction, feeds, sitemaps, and discovery. |
 | bilibili | yes (mock) | yes (mock) | yes (mock) | yes (mock nested replies) | yes (mock) | yes | no | yes | no | no | yes (mock map not enabled) | Mock mode only; real official API remains disabled. |
 | reddit | yes (mock) | yes (mock) | yes (mock/public) | yes (mock/public) | yes (mock) | yes | yes | yes | no | no | no | Mock task flow plus legacy safe public comment extraction. |
 | weibo | yes (mock) | yes (mock) | yes (mock/public) | yes (mock/public) | yes (mock) | yes | yes | yes | no | no | no | Mock task flow plus legacy safe public comment extraction. |
 | zhihu | yes (mock) | yes (mock) | yes (mock) | yes (mock) | yes (mock) | yes | no | yes | no | no | no | Synthetic mock task flow only; real API disabled. |
 | tieba | yes (mock) | yes (mock) | yes (mock) | yes (mock) | yes (mock) | yes | no | yes | no | no | no | Synthetic mock task flow only; real API disabled. |
-| the_paper | no | yes | no | no | no | no | no | no | no | no | no | Article content discovery via generic map tooling only. |
-| jiemian | no | yes | no | no | no | no | no | no | no | no | no | Article content discovery via generic map tooling only. |
+| the_paper | no | yes | no | no | no | no | yes | no | yes | no | no | Public-safe article detail adapter; comments unsupported. |
+| jiemian | no | yes | no | no | no | no | yes | no | yes | no | no | Public-safe article detail adapter; comments unsupported. |
+| 36kr | no | yes | no | no | no | no | yes | no | yes | no | no | Public-safe article detail adapter; comments unsupported. |
+| huxiu | no | yes | no | no | no | no | yes | no | yes | no | no | Public-safe article detail adapter; comments unsupported. |
 | future_xhs | planned | planned | planned | planned | planned | planned | no | no | no | planned | planned | Placeholder only; no credentialed or anti-bot modes. |
 | future_douyin | planned | planned | planned | planned | planned | planned | no | no | no | planned | planned | Placeholder only; no credentialed or anti-bot modes. |
 | future_kuaishou | planned | planned | planned | planned | planned | planned | no | no | no | planned | planned | Placeholder only; no credentialed or anti-bot modes. |

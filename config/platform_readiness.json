@@ -11,9 +11,7 @@
       "selectable_for_real": true,
       "requires_credentials": false,
       "risk_level": "medium",
-      "blockers": [
-        "js_heavy_pages_may_need_optional_renderer"
-      ],
+      "blockers": [],
       "next_action": "continue_public_page_safety_and_quality_validation"
     },
     "the_paper": {
@@ -26,10 +24,7 @@
       "selectable_for_real": true,
       "requires_credentials": false,
       "risk_level": "medium",
-      "blockers": [
-        "comments_not_supported",
-        "layout_change_monitoring_required"
-      ],
+      "blockers": [],
       "next_action": "keep_fixture_benchmark_and_template_detection_current"
     },
     "jiemian": {
@@ -42,10 +37,7 @@
       "selectable_for_real": true,
       "requires_credentials": false,
       "risk_level": "medium",
-      "blockers": [
-        "comments_not_supported",
-        "layout_change_monitoring_required"
-      ],
+      "blockers": [],
       "next_action": "keep_fixture_benchmark_and_template_detection_current"
     },
     "reddit": {
@@ -135,6 +127,32 @@
         "official_api_unclear"
       ],
       "next_action": "review public-safe boundary and request limits"
+    },
+    "36kr": {
+      "current_mode": "public_safe",
+      "mock_available": false,
+      "public_safe_candidate": true,
+      "official_api_candidate": false,
+      "real_mode_available": true,
+      "real_mode_enabled": true,
+      "selectable_for_real": true,
+      "requires_credentials": false,
+      "risk_level": "medium",
+      "blockers": [],
+      "next_action": "maintain_public_article_fixture_tests"
+    },
+    "huxiu": {
+      "current_mode": "public_safe",
+      "mock_available": false,
+      "public_safe_candidate": true,
+      "official_api_candidate": false,
+      "real_mode_available": true,
+      "real_mode_enabled": true,
+      "selectable_for_real": true,
+      "requires_credentials": false,
+      "risk_level": "medium",
+      "blockers": [],
+      "next_action": "maintain_public_article_fixture_tests"
     }
   }
 }

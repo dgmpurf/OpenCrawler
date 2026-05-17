@@ -330,3 +330,34 @@ curl http://127.0.0.1:8787/api/v1/platforms/batches/<batch_id>/qa-report
 - Confirm the API returns `REAL_MODE_CONTRACT_ONLY`.
 - Confirm mock Bilibili task flow still works.
 - Confirm no credentials are required and no real Bilibili API calls occur.
+
+## Generic public mode QA
+
+- Start backend locally.
+- Call `POST /api/v1/extract/preview` with a safe public URL and fixture HTML.
+- Confirm the response includes `mode=public_safe`, `adapter_id=generic_web`, `public_mode=true`, `requires_credentials=false`, extraction quality, warnings, and safety flags.
+- Call `GET /api/v1/map?url=https://example.com` or the equivalent POST form with a safe public URL.
+- Confirm the response includes `mode=public_safe`, `same_domain_only=true`, `unsafe_urls_blocked`, and discovery sources.
+- Confirm generic public fixtures cover JSON-LD, OpenGraph, readability fallback, canonical URLs, RSS seeds, sitemap seeds, The Paper, and Jiemian.
+- Confirm Bilibili real mode remains disabled and contract-only.
+- Confirm no login, cookies, credentials, captcha bypass, proxy rotation, anti-bot evasion, private-data scraping, Sentigraph integration, or GitHub Actions workflow is added.
+
+## Public news adapter QA
+
+- Start backend locally.
+- Call `GET /api/v1/adapters/36kr` and `GET /api/v1/adapters/huxiu`.
+- Confirm each adapter reports `mode=public_safe`, `detail=true`, `comments=false`, `selectable_for_real=true`, and `requires_credentials=false`.
+- Run fixture extraction tests for 36Kr and Huxiu public article pages.
+- Confirm synthetic fixtures cover title, text, author/source, published time, canonical URL, images, links, JSON-LD/OpenGraph metadata, and boilerplate cleanup.
+- Confirm Bilibili official API remains contract-only and disabled.
+- Confirm no credentials, login, cookies, captcha bypass, proxy rotation, anti-bot evasion, private-data scraping, Sentigraph integration, or GitHub Actions workflow is added.
+
+## Public News Adapter Scaffold QA
+
+Manual QA flow:
+- Run `npm run scaffold:news-adapter -- --id caixin --display-name "Caixin public pages" --domains "caixin.com,www.caixin.com" --url-patterns "/article/,/.html" --public-safe --dry-run`.
+- Confirm the planned files include `site_profiles/caixin.json`, `src/adapters/caixin.mjs`, public-mode fixtures, and `test/caixin.adapter.test.mjs`.
+- Confirm dry-run writes no files.
+- Run the command without `--dry-run` in a disposable branch or temporary output directory before copying into the main adapter registry.
+- Confirm the generated fixtures are synthetic and contain no credentials, cookies, or private data.
+- Confirm the generated adapter stays public-safe and comments remain disabled.

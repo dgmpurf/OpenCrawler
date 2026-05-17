@@ -6,6 +6,8 @@ import { zhihuAdapter } from './zhihu.mjs';
 import { tiebaAdapter } from './tieba.mjs';
 import { thePaperAdapter } from './the-paper.mjs';
 import { jiemianAdapter } from './jiemian.mjs';
+import { thirtySixKrAdapter } from './36kr.mjs';
+import { huxiuAdapter } from './huxiu.mjs';
 import { isSupportedTask, normalizeTaskType, TASK_DETAIL } from './task-types.mjs';
 
 const registeredAdapters = [];
@@ -18,6 +20,8 @@ export const defaultAdapters = Object.freeze([
   tiebaAdapter,
   thePaperAdapter,
   jiemianAdapter,
+  thirtySixKrAdapter,
+  huxiuAdapter,
   genericWebAdapter,
 ]);
 

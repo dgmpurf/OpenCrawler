@@ -247,8 +247,8 @@ const jiemianCapabilities = {
   mock: false,
   publicMode: true,
   officialApiPlanned: false,
-  realModeAvailable: false,
-  realModeEnabled: false,
+  realModeAvailable: true,
+  realModeEnabled: true,
   requiresCredentials: false,
 };
 
@@ -256,7 +256,8 @@ export const jiemianAdapter = {
   id: 'jiemian',
   name: 'Jiemian / 界面新闻',
   displayName: 'Jiemian / 界面新闻',
-  mode: 'public',
+  mode: 'public_safe',
+  selectableForReal: true,
   supportedTasks: [TASK_DETAIL],
   safetyStatus: {
     publicWebOnly: true,

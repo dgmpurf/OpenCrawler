@@ -173,7 +173,7 @@ function makeSeedRecord(item, index, type, source, options = {}) {
   if (!matchesTextPatterns(targetText, options.includePatterns)) {
     return null;
   }
-  if (!matchesTextPatterns(targetText, options.excludePatterns) === false) {
+  if (options.excludePatterns.length > 0 && matchesTextPatterns(targetText, options.excludePatterns)) {
     return null;
   }
 
@@ -288,7 +288,7 @@ export function buildSeedsFromSitemapEntries(entries = [], rawOptions = {}) {
       let normalizedUrl = null;
       try {
         normalizedUrl = normalizeDiscoveredUrl(rawItem.url, { baseUrl: options.baseUrl }) || normalizeAndValidateUrl(rawItem.url);
-+      } catch {
+      } catch {
         continue;
       }
       if (!normalizedUrl || seen.has(normalizedUrl)) {

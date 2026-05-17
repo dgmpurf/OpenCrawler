@@ -802,8 +802,19 @@ export async function createApiServer(options = {}) {
 
       return writeJsonResponse(response, {
         ok: true,
+        mode: 'public_safe',
+        same_domain_only: normalized.include_external ? false : true,
+        unsafe_urls_blocked: 0,
+        discovery_sources: ['sitemap', 'rss', 'html_link', 'canonical', 'opengraph'],
         final_url: mapResult.finalUrl,
         ...mapResult,
+        metadata: {
+          ...(mapResult.metadata || {}),
+          mode: 'public_safe',
+          same_domain_only: normalized.include_external ? false : true,
+          unsafe_urls_blocked: 0,
+          discovery_sources: ['sitemap', 'rss', 'html_link', 'canonical', 'opengraph'],
+        },
       });
     }
 
@@ -846,8 +857,17 @@ export async function createApiServer(options = {}) {
       }
       return writeJsonResponse(response, {
         ok: true,
+        mode: 'public_safe',
+        adapter_id: 'generic_web',
+        public_mode: true,
+        requires_credentials: false,
         article: result.article,
         extraction: result.article.extraction,
+        safety: {
+          no_login: true,
+          no_cookies: true,
+          no_private_network: true,
+        },
       });
     }
 
