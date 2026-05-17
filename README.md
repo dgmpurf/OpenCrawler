@@ -1080,3 +1080,18 @@ npm run smoke:live -- --adapter generic_web
 ```
 
 The runner is not part of `npm test`, `python -m pytest`, `npm run benchmark:fixtures`, `npm run audit:public-adapters`, or `npm run validate:public-adapters`. It rejects unsafe/private URLs, high-risk platform real modes, credential/cookie/login/proxy/captcha/stealth behavior, and keeps GitHub Actions CI deleted.
+
+## Real API Readiness Review
+
+Phase 30 adds a formal real API readiness review without implementing or enabling any real platform APIs.
+
+Review artifacts:
+
+- `docs/real_api_readiness_review.md`
+- `config/real_api_readiness_review.json`
+- `GET /api/v1/platforms/real-api-readiness`
+- `GET /api/v1/platforms/real-api-readiness/reddit`
+
+Recommendation: the next real API readiness phase should be Reddit official/public API contract design. This is not implementation approval. Reddit real mode remains blocked until a future phase defines the contract, credentials policy, rate-limit policy, tests, and safety review.
+
+Bilibili remains contract-only and disabled. Weibo, Zhihu, and Tieba real modes remain blocked. No credentials, login, cookies, QR login, captcha solving, proxy rotation, anti-bot evasion, stealth browser plugins, private-data scraping, Sentigraph integration, or GitHub Actions workflow was added.

@@ -152,3 +152,7 @@ Default tests must use mock fixtures only and must not call real Bilibili APIs. 
 3. Design the official API implementation in a separate phase.
 4. Add mock-first tests and optional live smoke gates before any real calls.
 5. Enable `real_mode_available`, `real_mode_enabled`, and `selectable_for_real` only after review and explicit opt-in support.
+
+## Phase 30 note
+
+The real API readiness review explicitly does not recommend Bilibili as the first real API prototype. Bilibili official API mode remains contract-only, not implemented, not enabled, and not selectable for real mode.

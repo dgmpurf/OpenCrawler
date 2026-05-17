@@ -839,3 +839,15 @@ Next recommended step:
 - High-risk platform real modes remain blocked.
 - Bilibili official API remains contract-only and disabled.
 - GitHub Actions CI remains deleted.
+
+## Phase 30 - Real API Readiness Review
+
+- Added `docs/real_api_readiness_review.md`.
+- Added `config/real_api_readiness_review.json`.
+- Added `src/platforms/real-api-readiness-review.mjs`.
+- Added `GET /api/v1/platforms/real-api-readiness` and per-platform candidate endpoint.
+- Recommended Reddit official/public API contract design as the next contract-only candidate.
+- No real APIs were implemented or enabled.
+- Bilibili remains contract-only and disabled.
+- Weibo, Zhihu, and Tieba real modes remain blocked.
+- GitHub Actions CI remains deleted.

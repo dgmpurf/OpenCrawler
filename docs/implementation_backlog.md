@@ -176,3 +176,11 @@
 - Prefer `--dry-run` and `--adapter <adapter_id>` before any public-safe manual run.
 - Keep high-risk real platform modes excluded.
 - Do not restore GitHub Actions for live smoke.
+
+## Real API readiness review backlog
+
+- If real API work resumes, start with Reddit official/public API contract design only.
+- Keep Reddit real mode blocked until credentials policy, rate-limit policy, safety review, and mock-first tests are complete.
+- Do not use Bilibili as the first real API prototype.
+- Keep Weibo, Zhihu, and Tieba real modes blocked.
+- Do not restore GitHub Actions for real API validation.

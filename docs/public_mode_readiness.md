@@ -51,3 +51,9 @@ High-risk platform modes, including Bilibili official API mode, remain blocked u
 ## Quality audit command
 
 Use `npm run audit:public-adapters` to verify public-safe adapter readiness before adding another public news adapter. The command checks registry entries, readiness metadata, profiles, fixtures, tests, benchmark expected outputs, and safety flags.
+
+## Phase 30 update: Real API Readiness Review
+
+The readiness model now includes a formal review for possible future real/public API prototypes. The review recommends Reddit official/public API contract design as the next contract-only step and explicitly does not approve implementation. Bilibili remains contract-only and disabled. Weibo, Zhihu, and Tieba remain blocked.
+
+No real APIs, credentials, login, cookies, captcha bypass, proxy rotation, anti-bot evasion, private-data scraping, Sentigraph integration, or GitHub Actions workflow were added.

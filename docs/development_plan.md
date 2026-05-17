@@ -178,3 +178,9 @@ Crawler capability now includes a disabled-by-default live smoke candidate frame
 Status: implemented.
 
 Added a manual local live smoke runner for public-safe adapters. `npm run smoke:live -- --dry-run` performs no network calls, while actual runs require `OPENCRAWLER_LIVE_TEST=1` and should be scoped with `--adapter <adapter_id>`. The runner excludes high-risk platform real modes, rejects unsafe/private URLs and credential/cookie/login/proxy/captcha/stealth behavior, writes optional local reports under ignored `reports/live-smoke/`, and remains outside normal validation.
+
+## Phase 30 - Real API Readiness Review
+
+Status: implemented.
+
+Added a formal, machine-readable real API readiness review and read-only API endpoints. The review recommends Reddit official/public API contract design as the next contract-only candidate. No real API implementation or enablement was added. High-risk platform real modes remain blocked, and Bilibili remains contract-only.

@@ -1,0 +1,206 @@
+{
+  "version": 1,
+  "reviewed_at": "2026-05-17",
+  "recommendation": {
+    "recommended_first_prototype": "reddit",
+    "recommended_next_phase": "design_reddit_official_public_api_contract",
+    "alternative": "continue_public_news_adapter_expansion",
+    "summary": "Reddit is the best next contract-design candidate, but real mode remains blocked until a separate implementation, credentials policy, rate-limit policy, and safety review are complete."
+  },
+  "scoring_model": {
+    "scale": {
+      "0": "blocked",
+      "1": "high risk",
+      "2": "medium risk",
+      "3": "low risk / ready"
+    },
+    "categories": [
+      "official_api_availability",
+      "public_safe_access_path",
+      "requires_credentials",
+      "login_cookie_requirement",
+      "captcha_risk",
+      "rate_limit_clarity",
+      "tos_api_policy_clarity",
+      "data_sensitivity",
+      "implementation_complexity",
+      "testability_with_mocks",
+      "live_smoke_safety",
+      "business_value"
+    ]
+  },
+  "candidates": {
+    "generic_web": {
+      "recommended_for_first_prototype": false,
+      "readiness_score": 33,
+      "risk_level": "medium",
+      "current_mode": "public_safe",
+      "real_mode_available": true,
+      "recommended_next_action": "continue_public_mode_hardening",
+      "blockers": ["not_a_platform_official_api_candidate"],
+      "scores": {
+        "official_api_availability": 1,
+        "public_safe_access_path": 3,
+        "requires_credentials": 3,
+        "login_cookie_requirement": 3,
+        "captcha_risk": 3,
+        "rate_limit_clarity": 3,
+        "tos_api_policy_clarity": 2,
+        "data_sensitivity": 3,
+        "implementation_complexity": 3,
+        "testability_with_mocks": 3,
+        "live_smoke_safety": 3,
+        "business_value": 3
+      }
+    },
+    "rss_sitemap": {
+      "recommended_for_first_prototype": false,
+      "readiness_score": 34,
+      "risk_level": "low",
+      "current_mode": "public_safe",
+      "real_mode_available": true,
+      "recommended_next_action": "continue_feed_and_sitemap_public_mode_hardening",
+      "blockers": ["not_a_platform_official_api_candidate"],
+      "scores": {
+        "official_api_availability": 1,
+        "public_safe_access_path": 3,
+        "requires_credentials": 3,
+        "login_cookie_requirement": 3,
+        "captcha_risk": 3,
+        "rate_limit_clarity": 3,
+        "tos_api_policy_clarity": 3,
+        "data_sensitivity": 3,
+        "implementation_complexity": 3,
+        "testability_with_mocks": 3,
+        "live_smoke_safety": 3,
+        "business_value": 3
+      }
+    },
+    "reddit": {
+      "recommended_for_first_prototype": true,
+      "readiness_score": 26,
+      "risk_level": "medium",
+      "current_mode": "mock_plus_legacy_public",
+      "real_mode_available": false,
+      "recommended_next_action": "design_reddit_official_public_api_contract",
+      "blockers": [
+        "official_api_contract_not_defined",
+        "rate_limit_policy_required",
+        "credentials_policy_required",
+        "real_mode_safety_review_required"
+      ],
+      "scores": {
+        "official_api_availability": 3,
+        "public_safe_access_path": 2,
+        "requires_credentials": 1,
+        "login_cookie_requirement": 3,
+        "captcha_risk": 2,
+        "rate_limit_clarity": 2,
+        "tos_api_policy_clarity": 2,
+        "data_sensitivity": 2,
+        "implementation_complexity": 2,
+        "testability_with_mocks": 3,
+        "live_smoke_safety": 2,
+        "business_value": 2
+      }
+    },
+    "bilibili": {
+      "recommended_for_first_prototype": false,
+      "readiness_score": 17,
+      "risk_level": "high",
+      "current_mode": "contract_only",
+      "real_mode_available": false,
+      "recommended_next_action": "keep_contract_only",
+      "blockers": [
+        "official_api_not_implemented",
+        "safety_review_required",
+        "high_platform_risk",
+        "credentials_contract_not_defined",
+        "rate_limit_policy_not_defined"
+      ],
+      "scores": {
+        "official_api_availability": 1,
+        "public_safe_access_path": 0,
+        "requires_credentials": 1,
+        "login_cookie_requirement": 3,
+        "captcha_risk": 1,
+        "rate_limit_clarity": 1,
+        "tos_api_policy_clarity": 1,
+        "data_sensitivity": 1,
+        "implementation_complexity": 1,
+        "testability_with_mocks": 3,
+        "live_smoke_safety": 1,
+        "business_value": 3
+      }
+    },
+    "weibo": {
+      "recommended_for_first_prototype": false,
+      "readiness_score": 15,
+      "risk_level": "high",
+      "current_mode": "mock_plus_legacy_public",
+      "real_mode_available": false,
+      "recommended_next_action": "keep_real_mode_blocked",
+      "blockers": ["official_api_unclear", "high_platform_risk", "safety_review_required"],
+      "scores": {
+        "official_api_availability": 0,
+        "public_safe_access_path": 1,
+        "requires_credentials": 1,
+        "login_cookie_requirement": 3,
+        "captcha_risk": 1,
+        "rate_limit_clarity": 1,
+        "tos_api_policy_clarity": 1,
+        "data_sensitivity": 1,
+        "implementation_complexity": 1,
+        "testability_with_mocks": 3,
+        "live_smoke_safety": 1,
+        "business_value": 2
+      }
+    },
+    "zhihu": {
+      "recommended_for_first_prototype": false,
+      "readiness_score": 14,
+      "risk_level": "high",
+      "current_mode": "mock",
+      "real_mode_available": false,
+      "recommended_next_action": "keep_real_mode_blocked",
+      "blockers": ["official_api_not_identified", "high_platform_risk", "safety_review_required"],
+      "scores": {
+        "official_api_availability": 0,
+        "public_safe_access_path": 0,
+        "requires_credentials": 1,
+        "login_cookie_requirement": 3,
+        "captcha_risk": 1,
+        "rate_limit_clarity": 1,
+        "tos_api_policy_clarity": 1,
+        "data_sensitivity": 1,
+        "implementation_complexity": 1,
+        "testability_with_mocks": 3,
+        "live_smoke_safety": 1,
+        "business_value": 2
+      }
+    },
+    "tieba": {
+      "recommended_for_first_prototype": false,
+      "readiness_score": 17,
+      "risk_level": "medium_high",
+      "current_mode": "mock",
+      "real_mode_available": false,
+      "recommended_next_action": "keep_real_mode_blocked",
+      "blockers": ["official_api_not_identified", "public_safe_scope_unclear", "safety_review_required"],
+      "scores": {
+        "official_api_availability": 0,
+        "public_safe_access_path": 1,
+        "requires_credentials": 2,
+        "login_cookie_requirement": 3,
+        "captcha_risk": 1,
+        "rate_limit_clarity": 1,
+        "tos_api_policy_clarity": 1,
+        "data_sensitivity": 2,
+        "implementation_complexity": 1,
+        "testability_with_mocks": 3,
+        "live_smoke_safety": 1,
+        "business_value": 2
+      }
+    }
+  }
+}

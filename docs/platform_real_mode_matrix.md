@@ -29,3 +29,14 @@ Generic public web, The Paper, and Jiemian are the allowed public-safe path. Bil
 ## Public adapter quality review
 
 Phase 26 confirms public-safe real-mode readiness for article adapters while keeping high-risk platform real modes blocked. `bilibili`, `weibo`, `zhihu`, and `tieba` remain unavailable for real mode.
+
+## Phase 30 real API readiness review
+
+The platform real-mode matrix is supplemented by `docs/real_api_readiness_review.md` and `config/real_api_readiness_review.json`.
+
+Current conclusion:
+
+- Reddit is the recommended next contract-design candidate.
+- Generic public web and RSS/sitemap remain safe public-mode infrastructure, not platform official API prototypes.
+- Bilibili is not recommended as the first real API prototype and remains contract-only.
+- Weibo, Zhihu, and Tieba remain blocked.

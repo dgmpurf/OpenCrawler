@@ -30,3 +30,9 @@ Use this checklist before enabling real mode for any platform adapter. Passing t
 ## Bilibili-specific gate
 
 Bilibili cannot advance beyond contract-only status until `docs/bilibili_official_api_contract.md` is reviewed, the credential contract is defined, the rate limit policy is defined, mock-first tests are expanded, and a separate implementation phase adds an approved official/public API path.
+
+## Phase 30 review gate
+
+Before any real API prototype is implemented, consult `docs/real_api_readiness_review.md` and `config/real_api_readiness_review.json`. The current recommendation is Reddit official/public API contract design only. Real mode must remain blocked until a later phase completes contract docs, rate-limit policy, credentials policy, mock-first tests, optional disabled live smoke, and safety review.
+
+Bilibili, Weibo, Zhihu, and Tieba real modes remain blocked.

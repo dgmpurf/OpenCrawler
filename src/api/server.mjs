@@ -67,6 +67,12 @@ import {
   listLiveSmokeCandidates,
   loadLiveSmokeCandidates,
 } from '../live/live-smoke-candidates.mjs';
+import {
+  getRealApiCandidate,
+  getRecommendedFirstPrototype,
+  listRealApiCandidates,
+  loadRealApiReadinessReview,
+} from '../platforms/real-api-readiness-review.mjs';
 
 const DEFAULT_MAX_REQUEST_BYTES = 1024 * 1024;
 
@@ -447,6 +453,8 @@ export async function createApiServer(options = {}) {
     options.bilibiliOfficialApiContract || await loadBilibiliOfficialApiContract(options.bilibiliOfficialApiContractPath);
   const liveSmokeCandidatesConfig =
     options.liveSmokeCandidatesConfig || await loadLiveSmokeCandidates(options.liveSmokeCandidatesPath);
+  const realApiReadinessReview =
+    options.realApiReadinessReview || await loadRealApiReadinessReview(options.realApiReadinessReviewPath);
   const liveSmokeEnv = options.liveSmokeEnv || process.env;
   const observability = options.observability || createObservabilityCollector();
   const resolveStore = () => configuredStorage || createLocalStore({ dataDir });
@@ -626,6 +634,30 @@ export async function createApiServer(options = {}) {
     }
   }
 
+  function toRealApiReadinessRoute(pathName) {
+    if (pathName === '/api/v1/platforms/real-api-readiness') {
+      return { collection: true, id: '' };
+    }
+    if (pathName.startsWith('/api/v1/platforms/real-api-readiness/')) {
+      const rest = pathName.slice('/api/v1/platforms/real-api-readiness/'.length);
+      if (!rest) {
+        return { collection: false, id: '' };
+      }
+      try {
+        return {
+          collection: false,
+          id: decodeURIComponent(rest.split('/').filter(Boolean)[0] || ''),
+        };
+      } catch {
+        return {
+          collection: false,
+          id: '',
+        };
+      }
+    }
+    return null;
+  }
+
   function toPlatformReadinessRoute(pathName) {
     if (pathName === '/api/v1/platforms/readiness') {
       return { collection: true, id: '' };
@@ -674,6 +706,7 @@ export async function createApiServer(options = {}) {
     const toolRoute = toToolRoute(pathName);
     const adapterRoute = toAdapterRoute(pathName);
     const platformBatchRoute = toPlatformBatchRoute(pathName);
+    const realApiReadinessRoute = toRealApiReadinessRoute(pathName);
     const platformReadinessRoute = toPlatformReadinessRoute(pathName);
     const agentSessionId = toAgentSessionRoute(pathName);
 
@@ -1185,6 +1218,40 @@ export async function createApiServer(options = {}) {
       return writeJsonResponse(response, {
         ok: true,
         result,
+      });
+    }
+
+    if (realApiReadinessRoute) {
+      const auth = authorizeRequest(request, {
+        requireApiKey,
+        apiKey,
+      });
+      if (!auth.ok) {
+        return writeErrorResponse(response, unauthorized(auth.error));
+      }
+      if (request.method !== 'GET') {
+        return writeErrorResponse(response, methodNotAllowed(`Method ${request.method} is not supported for ${pathName}.`));
+      }
+      if (realApiReadinessRoute.collection) {
+        return writeJsonResponse(response, {
+          ok: true,
+          review: {
+            version: realApiReadinessReview.version,
+            reviewed_at: realApiReadinessReview.reviewed_at,
+            recommendation: realApiReadinessReview.recommendation || {},
+            scoring_model: realApiReadinessReview.scoring_model || {},
+            recommended_first_prototype: getRecommendedFirstPrototype(realApiReadinessReview),
+            candidates: listRealApiCandidates(realApiReadinessReview),
+          },
+        });
+      }
+      const candidate = getRealApiCandidate(realApiReadinessRoute.id, realApiReadinessReview);
+      if (!candidate) {
+        return writeCodeErrorResponse(response, 404, 'PLATFORM_NOT_FOUND', `Platform not found: ${realApiReadinessRoute.id}`);
+      }
+      return writeJsonResponse(response, {
+        ok: true,
+        candidate,
       });
     }
 

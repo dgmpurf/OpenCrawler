@@ -420,3 +420,17 @@ Use this only when an operator explicitly wants a local manual smoke check:
 7. Confirm high-risk platform real modes are excluded.
 8. Confirm no login, cookies, credentials, captcha bypass, proxy rotation, stealth, anti-bot behavior, or private-data behavior is used.
 9. Confirm GitHub Actions CI remains deleted.
+
+## Real API Readiness Review QA
+
+Manual QA flow:
+
+1. Start backend locally.
+2. Call `GET /api/v1/platforms/real-api-readiness`.
+3. Confirm the recommended first prototype is `reddit`.
+4. Call `GET /api/v1/platforms/real-api-readiness/reddit`.
+5. Confirm Reddit `real_mode_available=false` and blockers are present.
+6. Call `GET /api/v1/platforms/real-api-readiness/bilibili`.
+7. Confirm Bilibili is not recommended and remains `contract_only` with `real_mode_available=false`.
+8. Confirm Weibo, Zhihu, and Tieba real modes remain blocked through readiness and task real-mode requests.
+9. Confirm no credentials, login, cookies, captcha bypass, proxy rotation, anti-bot behavior, private-data behavior, Sentigraph integration, or GitHub Actions workflow is used.
