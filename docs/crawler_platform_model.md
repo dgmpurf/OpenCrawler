@@ -102,8 +102,70 @@ Adapters should expose their limitations explicitly; unsupported real modes are 
 
 This keeps tools, frontend workflows, and future Agent discovery aligned with capability metadata.
 
+## Platform task mock API
+
+`POST /api/v1/platforms/task` runs a platform task through the adapter task
+router in mock mode.
+
+Request:
+
+```json
+{
+  "platform": "bilibili",
+  "task_type": "search",
+  "mode": "mock",
+  "input": {
+    "keyword": "AI",
+    "limit": 5
+  }
+}
+```
+
+Supported task types are:
+
+- `search`
+- `detail`
+- `comments`
+- `creator`
+
+The mock task flow currently supports Bilibili, Reddit, Weibo, Zhihu, and Tieba.
+All records are synthetic mock records only. The response includes safe metadata including `mock=true`,
+`real_mode_available=false`, `real_mode_enabled=false`,
+`official_api_planned=true`, and `requires_credentials=false`.
+
+Real platform API modes are not implemented or enabled for this mock path. The
+mock task flow exists so frontend, tools, and future agent runtime work can
+exercise the platform task contract without credentials, cookies, login,
+captcha solving, proxy rotation, anti-bot evasion, or private-data scraping.
+
 ## Migration notes
 
 - Existing adapters keep compatibility with legacy `extractContent`/`extractComments`.
 - Main routing remains compatible with existing crawler flow while allowing task-based platform expansion.
 - This model keeps Bilibili mock behavior explicit (`mock`, `real_mode_available=false`) and avoids implying real-mode availability.
+## Platform batch storage
+
+`POST /api/v1/platforms/batch` runs a safe mock platform task chain and can save the result locally when `save=true`.
+
+Current mock batch flow for Bilibili, Reddit, Weibo, Zhihu, and Tieba:
+
+1. `search` returns synthetic posts.
+2. `detail` resolves synthetic detail records for those posts.
+3. `comments` returns synthetic comments and nested comment records.
+
+Saved batch records are stored under `data/platform_batches/<batch_id>/` with metadata, full result JSON, posts/details/comments JSONL, errors JSONL, and events JSONL. Exports are written under `exports/platform_batches/<batch_id>/` as posts/details/comments/combined JSONL plus `export_summary.json`.
+
+The batch layer is intentionally local and mock-first. It does not integrate Sentigraph yet and does not enable real platform APIs, login, cookies, credentials, captcha solving, proxy rotation, anti-bot evasion, or private-data scraping.
+
+## Platform batch replay
+
+Saved platform batches can be replayed for deterministic regression QA:
+
+- `POST /api/v1/platforms/batches/<batch_id>/replay`
+- `GET /api/v1/platforms/batches/<batch_id>/qa-report`
+- `node src/cli/main.mjs platform-batch-replay --batch-id <batch_id> --snapshot <snapshot_name>`
+
+Replay checks validate normalized metadata, posts, details, comments, expected
+counts, mock safety metadata, disabled real mode, absence of credentials/cookies,
+export compatibility, and dedupe consistency. Snapshots use compact expectations
+and fingerprints instead of storing large raw text.

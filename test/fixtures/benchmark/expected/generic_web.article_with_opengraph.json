@@ -1,0 +1,12 @@
+{
+  "title_required": true,
+  "text_min_chars": 120,
+  "must_contain": ["OpenGraph fields", "paragraph diagnostics"],
+  "must_not_contain": ["Copyright"],
+  "expected_author": "OpenGraph Desk",
+  "expected_published_at_present": true,
+  "expected_images_min": 1,
+  "expected_links_min": 1,
+  "expected_quality_min": 0.65,
+  "expected_method_one_of": ["opengraph"]
+}

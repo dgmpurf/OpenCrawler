@@ -1,4 +1,4 @@
-﻿{
+{
   "name": "openclaw",
   "version": "2026.5.12-beta.1",
   "description": "Multi-channel AI gateway with extensible messaging integrations",
@@ -1567,7 +1567,9 @@
     "runtime-sidecars:check": "node --import tsx scripts/generate-runtime-sidecar-paths-baseline.ts --check",
     "runtime-sidecars:gen": "node --import tsx scripts/generate-runtime-sidecar-paths-baseline.ts --write",
     "start": "node src/cli/main.mjs",
-    "test": "node --test test/security.test.mjs test/fetcher.test.mjs test/rate-limit.test.mjs test/robots.test.mjs test/adapters.registry.test.mjs test/adapters.comments.test.mjs test/profile-loader.test.mjs test/selector-engine.test.mjs test/change-detector.test.mjs test/signature-store.test.mjs test/the-paper.adapter.test.mjs test/jiemian.adapter.test.mjs test/api.validation.test.mjs test/api.server.test.mjs test/api.crawl-start.test.mjs test/tools.schema-validation.test.mjs test/tools.registry.test.mjs test/tools.opencrawler-tool.test.mjs test/api.tools.test.mjs test/agent.url-detection.test.mjs test/agent.session-store.test.mjs test/agent.rule-based-planner.test.mjs test/agent.runtime.test.mjs test/api.agent.test.mjs",
+    "smoke:live": "node scripts/live-smoke.mjs",
+    "test": "node --test test/security.test.mjs test/error-taxonomy.test.mjs test/warnings.test.mjs test/crawl-events.test.mjs test/observability.test.mjs test/fetcher.test.mjs test/rate-limit.test.mjs test/robots.test.mjs test/adapters.registry.test.mjs test/adapters.comments.test.mjs test/profile-loader.test.mjs test/selector-engine.test.mjs test/change-detector.test.mjs test/signature-store.test.mjs test/the-paper.adapter.test.mjs test/jiemian.adapter.test.mjs test/api.validation.test.mjs test/api.server.test.mjs test/api.crawl-start.test.mjs test/api.platform-batches.test.mjs test/platforms.batch-store.test.mjs test/platforms.batch-runner-exporter.test.mjs test/platforms.batch-replay.test.mjs test/api.platform-batch-replay.test.mjs test/platforms.mock-expansion.test.mjs test/tools.schema-validation.test.mjs test/tools.registry.test.mjs test/tools.opencrawler-tool.test.mjs test/api.tools.test.mjs test/agent.url-detection.test.mjs test/agent.session-store.test.mjs test/agent.rule-based-planner.test.mjs test/agent.runtime.test.mjs test/api.agent.test.mjs test/parser.structured_data.test.mjs test/parser.readability_extractor.test.mjs test/parser.boilerplate_cleaner.test.mjs test/parser.extraction_quality.test.mjs test/api.extract_preview.test.mjs test/url-normalizer.test.mjs test/fingerprint.test.mjs test/cache.crawl-cache.test.mjs test/dedup.test.mjs test/crawl-runner.dedup.test.mjs test/benchmark-extraction.test.mjs",
+    "benchmark:fixtures": "node scripts/benchmark-extraction.mjs",
     "test:all": "pnpm lint && pnpm build && pnpm test && pnpm test:e2e && pnpm test:live && pnpm test:docker:all",
     "test:auth:compat": "node scripts/run-vitest.mjs run --config test/vitest/vitest.gateway.config.ts src/gateway/server.auth.compat-baseline.test.ts src/gateway/client.test.ts src/gateway/reconnect-gating.test.ts src/gateway/protocol/connect-error-details.test.ts",
     "test:build:singleton": "node scripts/test-built-plugin-singleton.mjs",
@@ -1842,5 +1844,3 @@
   },
   "packageManager": "pnpm@11.1.0+sha512.0c44e842e5686b2c061a81adda8b2258bd8818e9704b2cf2c63d56b931a7b2e910092e085027003b96ca3911ab56a07f6df5abaed2be9925034cdd686a535b14"
 }
-
-

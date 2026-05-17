@@ -2,6 +2,8 @@ node_modules/
 .env
 .env.*
 !.env.example
+.opencrawler_cache/
+cache/
 venv/
 .venv/
 __pycache__/

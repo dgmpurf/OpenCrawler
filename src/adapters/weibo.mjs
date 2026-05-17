@@ -2,7 +2,15 @@ import { sanitizeText } from '../utils/text.mjs';
 import { requestJson } from '../core/fetcher.mjs';
 import { pickUserAgent } from '../core/retry.mjs';
 import { normalizeAndValidateUrl } from '../core/security.mjs';
-import { TASK_COMMENTS } from './task-types.mjs';
+import { TASK_COMMENTS, TASK_CREATOR, TASK_DETAIL, TASK_SEARCH } from './task-types.mjs';
+import {
+  createMockPlatformCapabilities,
+  createMockPlatformSafetyStatus,
+  extractMockPlatformComments,
+  extractMockPlatformCreator,
+  extractMockPlatformDetail,
+  extractMockPlatformSearch,
+} from './platform-mock-utils.mjs';
 
 export function isWeiboHost(hostname) {
   const host = hostname.toLowerCase();
@@ -245,39 +253,20 @@ export async function extractWeiboComments(url, args, helpers = {}, context = {}
   };
 }
 
-const weiboCapabilities = {
-  search: false,
-  detail: false,
-  creator: false,
-  comments: true,
-  nestedComments: true,
-  feed: false,
-  sitemap: false,
-  genericWeb: false,
-  mock: false,
-  publicMode: true,
-  officialApiPlanned: false,
-  realModeAvailable: false,
-  realModeEnabled: false,
-  requiresCredentials: false,
-};
+const weiboCapabilities = createMockPlatformCapabilities('weibo');
 
 export const weiboAdapter = {
   id: 'weibo',
   name: 'Weibo',
   displayName: 'Weibo',
-  mode: 'public',
-  supportedTasks: [TASK_COMMENTS],
-  safetyStatus: {
-    publicWebOnly: true,
-    noLogin: true,
-    noCookies: true,
-    noCaptchaBypass: true,
-    noProxyRotation: true,
-    noPrivateNetworkAccess: true,
-    notes: ['Public JSON endpoints only.'],
-  },
+  mode: 'mock',
+  supportedTasks: [TASK_SEARCH, TASK_DETAIL, TASK_COMMENTS, TASK_CREATOR],
+  safetyStatus: createMockPlatformSafetyStatus('weibo'),
   capabilities: weiboCapabilities,
   matchUrl,
+  search: (input, context = {}) => extractMockPlatformSearch('weibo', input, context),
+  detail: (input, context = {}) => extractMockPlatformDetail('weibo', input, context),
+  comments: (input, context = {}) => extractMockPlatformComments('weibo', input, context),
+  creator: (input, context = {}) => extractMockPlatformCreator('weibo', input, context),
   extractComments: (url, args, helpers, context) => extractWeiboComments(url, args, helpers, context),
 };

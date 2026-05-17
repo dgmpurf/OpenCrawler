@@ -1,0 +1,30 @@
+{
+  "id": "zhihu-mock-post-1",
+  "platform": "zhihu",
+  "mode": "mock",
+  "source": "zhihu",
+  "url": "https://www.zhihu.com/question/mock001/answer/mock001",
+  "title": "Mock Zhihu / 知乎 post 1: crawler task flow",
+  "text": "Synthetic Zhihu / 知乎 public-style post 1 for safe search, detail, comments, creator, batch, and replay QA.",
+  "user": "OpenCrawler Mock Zhihu Author",
+  "author": "OpenCrawler Mock Zhihu Author",
+  "authorId": "zhihu-mock-author-1",
+  "createdAt": "2026-05-17T01:00:00.000Z",
+  "engagement": {
+    "likes": 99,
+    "comments": 2,
+    "shares": 1
+  },
+  "metadata": {
+    "platform": "zhihu",
+    "mode": "mock",
+    "mock": true,
+    "mock_selectable": true,
+    "selectable_for_real": false,
+    "real_mode_available": false,
+    "real_mode_enabled": false,
+    "official_api_planned": true,
+    "requires_credentials": false,
+    "safety_note": "Zhihu / 知乎 is currently mock-only for platform task flows. Real official API mode is planned but not enabled."
+  }
+}

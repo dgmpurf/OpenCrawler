@@ -6,7 +6,10 @@
  * @property {string} title
  * @property {string} text
  * @property {string} author
+ * @property {string} authorId
+ * @property {string} author_id
  * @property {string} publishedAt
+ * @property {string} published_at
  * @property {object} engagement
  * @property {object} metadata
  */
@@ -16,14 +19,19 @@
  * @property {string} id
  * @property {string} platform
  * @property {string} postId
+ * @property {string} post_id
  * @property {string} parentId
+ * @property {string|null} parent_id
  * @property {string} url
  * @property {string} user
  * @property {string} userId
+ * @property {string} user_id
  * @property {string} text
  * @property {number} likes
  * @property {number} repliesCount
+ * @property {number} replies_count
  * @property {string} createdAt
+ * @property {string} created_at
  * @property {number} level
  * @property {string|null} createdAtOverride
  * @property {Array} replies
@@ -40,6 +48,7 @@
  * @property {number} followers
  * @property {number} following
  * @property {number} postsCount
+ * @property {number} posts_count
  * @property {object} metadata
  */
 
@@ -96,7 +105,16 @@ export function toPlatformPost(contentResult = {}, context = {}) {
 
   const platform = normalizeText(contentResult.source || contentResult.platform || context.platform || '');
   const postUrl = normalizeText(contentResult.finalUrl || contentResult.url || context.url || '');
-  const postId = normalizeText(contentResult.id || contentResult.url || contentResult.finalUrl || `${platform}:${postUrl}`);
+  const targetId =
+    typeof contentResult.targetId === 'string'
+      ? contentResult.targetId
+      : contentResult.targetId && typeof contentResult.targetId === 'object'
+        ? contentResult.targetId.id || contentResult.targetId.bvid || contentResult.targetId.aid || ''
+        : '';
+  const postId = normalizeText(contentResult.id || context.id || targetId || contentResult.url || contentResult.finalUrl || `${platform}:${postUrl}`);
+  const author = normalizeText(contentResult.author || contentResult.user || '');
+  const authorId = normalizeText(contentResult.authorId || contentResult.author_id || contentResult.uid || contentResult.userId || '');
+  const publishedAt = normalizeText(contentResult.publishedAt || contentResult.published_at || contentResult.createdAt || '');
 
   return {
     id: postId,
@@ -104,8 +122,11 @@ export function toPlatformPost(contentResult = {}, context = {}) {
     url: postUrl || postId,
     title: normalizeText(contentResult.title || ''),
     text: normalizeText(contentResult.text || ''),
-    author: normalizeText(contentResult.author || contentResult.user || ''),
-    publishedAt: normalizeText(contentResult.publishedAt || ''),
+    author,
+    authorId,
+    author_id: authorId,
+    publishedAt,
+    published_at: publishedAt,
     engagement: pickEngagement(contentResult),
     metadata: normalizePlatformMetadata(contentResult.metadata, {
       status: contentResult.status,
@@ -120,6 +141,17 @@ export function toPlatformPost(contentResult = {}, context = {}) {
   };
 }
 
+export function toPlatformPostsFromList(items = [], context = {}) {
+  return (Array.isArray(items) ? items : [])
+    .map((item, index) =>
+      toPlatformPost(item, {
+        ...context,
+        id: normalizeText(item?.id || item?.url || `${context.platform || 'platform'}:search:${index}`),
+      }),
+    )
+    .filter(Boolean);
+}
+
 export function toPlatformCommentsFromList(comments = [], context = {}) {
   const platform = normalizeText(context.platform || context.source || '');
   const postId = normalizeText(context.postId || context.id || '');
@@ -131,6 +163,7 @@ export function toPlatformCommentsFromList(comments = [], context = {}) {
       return null;
     }
     const { likes, repliesCount } = parseLikes(comment);
+    const localPostId = normalizeText(comment.postId || comment.post_id || postId);
     const uid = normalizeText(comment.uid || comment.userId || comment.mid || comment.author_fullname || '');
     const normalizedId = normalizeText(comment.id || comment.rpid || comment.commentId || `${platform}:${uid}:${comments.indexOf(comment)}`);
     const id = normalizedId || `${platform}:${postId}:${postUrl}`;
@@ -138,15 +171,20 @@ export function toPlatformCommentsFromList(comments = [], context = {}) {
     const item = {
       id,
       platform,
-      postId,
+      postId: localPostId,
+      post_id: localPostId,
       parentId,
+      parent_id: parentId || null,
       url: postUrl || '',
       user,
       userId: uid,
+      user_id: uid,
       text: normalizeText(comment.text || ''),
       likes,
       repliesCount,
+      replies_count: repliesCount,
       createdAt: normalizeText(comment.createdAt || comment.created_at || ''),
+      created_at: normalizeText(comment.createdAt || comment.created_at || ''),
       level: Number.isFinite(Number(comment.level)) ? Number(comment.level) : 0,
       replies: [],
       metadata: normalizePlatformMetadata(comment.metadata, {
@@ -213,6 +251,7 @@ export function toCreatorProfile(source = {}, context = {}) {
 
   const platform = normalizeText(source.platform || source.source || context.platform || '');
   const id = normalizeText(source.id || source.uid || `${platform}:${normalizeText(source.name || '')}`);
+  const postsCount = asNumber(source.postsCount || source.posts_count || source.posts || source.postCount);
   return {
     id,
     platform,
@@ -221,7 +260,8 @@ export function toCreatorProfile(source = {}, context = {}) {
     description: normalizeText(source.description || ''),
     followers: asNumber(source.followers),
     following: asNumber(source.following),
-    postsCount: asNumber(source.postsCount || source.posts || source.postCount),
+    postsCount,
+    posts_count: postsCount,
     metadata: normalizePlatformMetadata(source.metadata, {
       source: source.source || platform,
       status: source.status,
@@ -229,4 +269,3 @@ export function toCreatorProfile(source = {}, context = {}) {
     }),
   };
 }
-

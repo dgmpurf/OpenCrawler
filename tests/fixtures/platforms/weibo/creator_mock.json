@@ -1,0 +1,24 @@
+{
+  "id": "weibo-mock-creator-1",
+  "platform": "weibo",
+  "source": "weibo",
+  "url": "https://m.weibo.cn/u/mock-weibo",
+  "name": "OpenCrawler Mock Weibo",
+  "description": "Synthetic Weibo creator profile for safe mock task QA.",
+  "followers": 1000,
+  "following": 12,
+  "postsCount": 3,
+  "posts_count": 3,
+  "metadata": {
+    "platform": "weibo",
+    "mode": "mock",
+    "mock": true,
+    "mock_selectable": true,
+    "selectable_for_real": false,
+    "real_mode_available": false,
+    "real_mode_enabled": false,
+    "official_api_planned": true,
+    "requires_credentials": false,
+    "safety_note": "Weibo is currently mock-only for platform task flows. Real official API mode is planned but not enabled."
+  }
+}

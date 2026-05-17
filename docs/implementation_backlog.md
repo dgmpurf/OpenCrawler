@@ -10,14 +10,83 @@
 - Kept Bilibili in mock-only mode without adding real API credentials.
 - Exposed adapter capability metadata through `/api/v1/adapters` and
   `/api/v1/adapters/{adapter_id}` for discoverability.
+- Added Firecrawl-like discovery route (`/api/v1/map`) with fixture-based parser tests.
+- Added URL classification and map seed helper wiring in discovery module.
+- Added seed builder and `/api/v1/crawl/discover-and-start`:
+  - maps discovered URL candidates into crawl seeds with prioritization
+  - applies safe filters (same-domain, external, unsafe URL rejection)
+  - supports dry-run seed plans (`start_crawl=false`)
+  - supports immediate crawl launch (`start_crawl=true`).
+- Added Content Extraction v2:
+  - JSON-LD, OpenGraph, Twitter card, canonical, and language extraction
+  - selector profile and readability extraction
+  - boilerplate cleaning
+  - extraction quality scoring
+  - `/api/v1/extract/preview` for fixture-first preview checks.
+- Added optional live smoke framework:
+  - disabled by default via `OPENCRAWLER_LIVE_TEST`
+  - safe target list in `tests/live/live_targets.json`
+  - local-only smoke wrapper `npm run smoke:live`
+  - normal pytest coverage for default skip/safety behavior.
+- Added Cache / Dedup / Fingerprint v2:
+  - URL normalization for dedupe/cache keys
+  - deterministic text, JSON, URL, content, and comment fingerprints
+  - local file cache with TTL, capped bodies, stats, and clear API
+  - seed, article, and comment dedup helpers
+  - fetch cache metadata and crawl `stats.dedup`
+  - `.opencrawler_cache/` and `cache/` ignored as runtime data.
+- Added Error Taxonomy / Observability v2:
+  - normalized error codes and warning codes
+  - sanitized crawl event model
+  - in-memory observability collector and `stats.observability`
+  - fetch/crawl/extraction observability integration
+  - observability API endpoints and saved run debug reports.
+- Added Fixture Benchmark Suite:
+  - synthetic benchmark fixtures for generic web, The Paper, Jiemian, feeds, sitemaps, and mock platform comments
+  - expected-output threshold files for extraction quality and adapter behavior
+  - compact fingerprint snapshots instead of full article text
+  - `scripts/benchmark-extraction.mjs` and `npm run benchmark:fixtures`
+  - benchmark tests that verify no live network calls are performed.
+- Added Local Crawler Debug Dashboard:
+  - `/crawler-debug` route in Control UI
+  - adapter capability table backed by `/api/v1/adapters`
+  - map and extract preview panels
+  - cache stats and guarded clear-cache action
+  - observability summary plus compact recent errors/events
+  - benchmark command note for fixture-based QA.
+- Added Platform Batch Replay / Regression QA:
+  - replay module for saved platform batches
+  - compact Bilibili mock snapshot fixture
+  - synthetic saved batch replay fixture
+  - replay and QA report API endpoints
+  - CLI replay command
+  - schema, count, safety, no-real-mode, no-credential, export compatibility, and dedupe consistency checks.
+- Added Multi-platform Mock Expansion:
+  - Reddit, Weibo, Zhihu, and Tieba mock task flows
+  - mock search/detail/comments/creator support
+  - batch save/export/replay support for each new mock platform
+  - synthetic platform fixtures and compact replay snapshots
+  - real modes remain disabled.
 
 ## Backlog
 
-- Add task-aware API surface for `routePlatformTask`.
-- Add frontend dynamic platform source discovery from `/api/v1/adapters`.
+- Add benchmark trend reporting once historical local reports are useful.
+- Add persisted benchmark report loading if a future safe API exposes benchmark summaries.
+- Add UI flow for map-driven crawl previews and user-guided seed review.
+- Extend `/api/v1/platforms/task` beyond Bilibili mock only when a safe public or official API mode is designed.
+- Add frontend presets for more platform task fixture cases as adapters gain mock coverage.
+- Add frontend extraction preview UI using `/api/v1/extract/preview`.
 - Add strict capability checks for unsupported task routing.
 - Add more fixture-based platform task test coverage.
 - Add safe public examples for `search` and `creator` tasks before any implementation.
+- Add richer live smoke targets only after they are proven stable and low-risk.
+- Add frontend display for cache hit/miss and dedup stats.
+- Add richer frontend drill-down for normalized warnings and debug report recommendations.
+- Add cache pruning policy if local cache growth becomes an issue.
+- Add operator-facing cache TTL presets after real usage patterns are clear.
+- Add frontend debug controls for replaying saved platform batches if local dashboard batch inspection becomes useful.
+- Add additional compact replay snapshots when more mock platform batch fixtures exist.
+- Add frontend presets for Reddit, Weibo, Zhihu, and Tieba mock platform task demos if the debug dashboard needs one-click examples.
 
 ## Not planned for this milestone
 
@@ -27,3 +96,9 @@
 - Captcha solving.
 - Proxy rotation or anti-bot evasion.
 - Private-data scraping.
+## After Platform Batch Storage and Export
+
+- Add frontend debug controls for saved platform batches if the local dashboard needs batch inspection.
+- Add more mock platform batch fixtures before enabling any new platform adapter.
+- Keep Sentigraph export integration paused until crawler capability work resumes that track.
+- Real Bilibili official API remains planned but not implemented or enabled.

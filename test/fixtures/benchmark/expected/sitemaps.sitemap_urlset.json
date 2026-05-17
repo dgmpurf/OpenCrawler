@@ -1,0 +1,6 @@
+{
+  "entries_min": 2,
+  "expected_first_title": "https://example.com/news/sitemap-one",
+  "expected_quality_min": 1,
+  "expected_method_one_of": ["sitemap_urlset"]
+}

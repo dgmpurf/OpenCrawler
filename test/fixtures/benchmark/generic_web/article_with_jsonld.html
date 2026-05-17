@@ -1,0 +1,28 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <title>Fallback title</title>
+  <meta property="og:image" content="https://example.com/images/jsonld.jpg">
+  <script type="application/ld+json">
+  {
+    "@context": "https://schema.org",
+    "@type": "NewsArticle",
+    "headline": "JSON-LD Benchmark Article",
+    "description": "Structured data should provide the strongest metadata.",
+    "datePublished": "2026-03-02T09:15:00Z",
+    "dateModified": "2026-03-02T10:00:00Z",
+    "author": { "@type": "Person", "name": "Structured Reporter" },
+    "image": ["https://example.com/images/jsonld.jpg"],
+    "url": "https://example.com/news/jsonld"
+  }
+  </script>
+</head>
+<body>
+  <article>
+    <h1>JSON-LD Benchmark Article</h1>
+    <p>The body contains a clear first paragraph for readability and selector extraction.</p>
+    <p>Structured metadata should merge with visible article text without requiring live network access.</p>
+    <a href="/news/jsonld-followup">Follow-up story</a>
+  </article>
+</body>
+</html>

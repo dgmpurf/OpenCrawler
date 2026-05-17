@@ -3,10 +3,13 @@ const MOCK_COLLECTED_AT = '2026-05-16T00:00:00.000Z';
 export const BILIBILI_MOCK_METADATA = Object.freeze({
   platform: 'bilibili',
   mode: 'mock',
+  mock: true,
   mock_selectable: true,
   real_mode_available: false,
+  real_mode_enabled: false,
   selectable_for_real: false,
   official_api_planned: true,
+  requires_credentials: false,
   safety_note: 'Bilibili is currently mock-only. Real official API mode is planned but not enabled.',
 });
 
@@ -86,6 +89,29 @@ const mockComments = [
       likes: 32,
       repliesCount: 2,
     },
+    replies: [
+      {
+        id: 'bilibili-mock-comment-1-reply-1',
+        commentId: 'bilibili-mock-comment-1-reply-1',
+        postId: 'bilibili-mock-post-1',
+        platform: 'bilibili',
+        mode: 'mock',
+        source: 'bilibili',
+        url: 'https://www.bilibili.com/video/BVmock000001',
+        user: 'mock-viewer-reply',
+        uid: 'mock-uid-reply',
+        text: 'Nested mock reply for safe comment tree rendering.',
+        createdAt: '2026-05-16T08:13:00.000Z',
+        likes: 7,
+        repliesCount: 0,
+        level: 1,
+        engagement: {
+          likes: 7,
+          repliesCount: 0,
+        },
+        metadata: BILIBILI_MOCK_METADATA,
+      },
+    ],
     metadata: BILIBILI_MOCK_METADATA,
   },
   {
@@ -139,6 +165,13 @@ export function createBilibiliMockCrawlResult() {
     comments: mockComments.map((comment) => ({
       ...comment,
       engagement: { ...comment.engagement },
+      replies: Array.isArray(comment.replies)
+        ? comment.replies.map((reply) => ({
+            ...reply,
+            engagement: { ...(reply.engagement || {}) },
+            metadata: { ...BILIBILI_MOCK_METADATA },
+          }))
+        : [],
       metadata: { ...BILIBILI_MOCK_METADATA },
     })),
     metadata: {

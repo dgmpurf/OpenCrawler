@@ -1,0 +1,9 @@
+{
+  "title_required": true,
+  "text_min_chars": 10,
+  "must_contain": ["Brief note"],
+  "must_not_contain": ["Copyright"],
+  "expected_quality_min": 0.05,
+  "expected_method_one_of": ["opengraph", "selector_profile", "readability", "plain_text"],
+  "allow_failed_grade": true
+}

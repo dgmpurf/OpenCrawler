@@ -1,0 +1,30 @@
+{
+  "id": "tieba-mock-post-1",
+  "platform": "tieba",
+  "mode": "mock",
+  "source": "tieba",
+  "url": "https://tieba.baidu.com/p/mock001",
+  "title": "Mock Tieba / 百度贴吧 post 1: crawler task flow",
+  "text": "Synthetic Tieba / 百度贴吧 public-style post 1 for safe search, detail, comments, creator, batch, and replay QA.",
+  "user": "OpenCrawler Mock Tieba User",
+  "author": "OpenCrawler Mock Tieba User",
+  "authorId": "tieba-mock-author-1",
+  "createdAt": "2026-05-17T01:00:00.000Z",
+  "engagement": {
+    "likes": 99,
+    "comments": 2,
+    "shares": 1
+  },
+  "metadata": {
+    "platform": "tieba",
+    "mode": "mock",
+    "mock": true,
+    "mock_selectable": true,
+    "selectable_for_real": false,
+    "real_mode_available": false,
+    "real_mode_enabled": false,
+    "official_api_planned": true,
+    "requires_credentials": false,
+    "safety_note": "Tieba / 百度贴吧 is currently mock-only for platform task flows. Real official API mode is planned but not enabled."
+  }
+}

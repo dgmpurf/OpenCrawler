@@ -1,0 +1,21 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<rss version="2.0">
+  <channel>
+    <title>OpenCrawler Synthetic RSS</title>
+    <item>
+      <title>RSS Benchmark Item One</title>
+      <link>https://example.com/news/rss-one</link>
+      <description>Synthetic RSS summary for benchmark validation.</description>
+      <pubDate>Sat, 07 Mar 2026 09:00:00 GMT</pubDate>
+      <author>feed@example.com</author>
+      <guid>rss-one</guid>
+    </item>
+    <item>
+      <title>RSS Benchmark Item Two</title>
+      <link>https://example.com/news/rss-two</link>
+      <description>Second synthetic RSS summary.</description>
+      <pubDate>Sat, 07 Mar 2026 10:00:00 GMT</pubDate>
+      <guid>rss-two</guid>
+    </item>
+  </channel>
+</rss>

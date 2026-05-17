@@ -20,6 +20,10 @@ import { createLocalStore } from '../storage/local-store.mjs';
 import { defaultTools } from '../tools/default-tools.mjs';
 import { invokeToolDefinition } from '../tools/registry.mjs';
 import { createAgentRuntime } from '../agent/agent-runtime.mjs';
+import { runPlatformBatch } from '../platforms/batch-runner.mjs';
+import { createPlatformBatchStore } from '../platforms/batch-store.mjs';
+import { exportBatchResult } from '../platforms/batch-exporter.mjs';
+import { replayPlatformBatch } from '../platforms/batch-replay.mjs';
 
 const DEFAULT_USER_AGENT =
   'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/122.0.0.0 Safari/537.36';
@@ -289,6 +293,181 @@ async function runAgentCommand(argv) {
   await jobRunner.stop();
 }
 
+function parsePlatformBatchArgs(argv) {
+  const out = {
+    platform: 'bilibili',
+    keyword: '',
+    tasks: ['search', 'detail', 'comments'],
+    mode: 'mock',
+    limit: 5,
+    pages: 1,
+    save: false,
+    dataDir: process.env.OPENCRAWLER_DATA_DIR || 'data',
+  };
+
+  for (let i = 0; i < argv.length; i += 1) {
+    const arg = argv[i];
+    if (arg === '--platform') {
+      out.platform = argv[++i] || out.platform;
+      continue;
+    }
+    if (arg === '--keyword') {
+      out.keyword = argv[++i] || '';
+      continue;
+    }
+    if (arg === '--tasks') {
+      out.tasks = (argv[++i] || '').split(',').map((item) => item.trim()).filter(Boolean);
+      continue;
+    }
+    if (arg === '--mode') {
+      out.mode = argv[++i] || out.mode;
+      continue;
+    }
+    if (arg === '--limit') {
+      out.limit = Number.parseInt(argv[++i] || `${out.limit}`, 10);
+      continue;
+    }
+    if (arg === '--pages') {
+      out.pages = Number.parseInt(argv[++i] || `${out.pages}`, 10);
+      continue;
+    }
+    if (arg === '--save') {
+      out.save = true;
+      continue;
+    }
+    if (arg === '--data-dir') {
+      out.dataDir = argv[++i] || out.dataDir;
+      continue;
+    }
+    throw new Error(`Unsupported platform-batch argument: ${arg}`);
+  }
+
+  return out;
+}
+
+async function runPlatformBatchCommand(argv) {
+  const args = parsePlatformBatchArgs(argv);
+  const store = createPlatformBatchStore({ dataDir: args.dataDir });
+  const result = await runPlatformBatch(args, {
+    adapters: getAdapters(),
+    batchStore: args.save ? store : null,
+    dataDir: args.dataDir,
+  });
+  console.log(JSON.stringify(result, null, 2));
+}
+
+function parsePlatformBatchExportArgs(argv) {
+  const out = {
+    batchId: '',
+    dataDir: process.env.OPENCRAWLER_DATA_DIR || 'data',
+    exportDir: process.env.OPENCRAWLER_EXPORT_DIR || 'exports',
+    overwrite: false,
+    includePosts: true,
+    includeDetails: true,
+    includeComments: true,
+  };
+
+  for (let i = 0; i < argv.length; i += 1) {
+    const arg = argv[i];
+    if (arg === '--batch-id') {
+      out.batchId = argv[++i] || '';
+      continue;
+    }
+    if (arg === '--data-dir') {
+      out.dataDir = argv[++i] || out.dataDir;
+      continue;
+    }
+    if (arg === '--export-dir') {
+      out.exportDir = argv[++i] || out.exportDir;
+      continue;
+    }
+    if (arg === '--overwrite') {
+      out.overwrite = true;
+      continue;
+    }
+    if (arg === '--no-posts') {
+      out.includePosts = false;
+      continue;
+    }
+    if (arg === '--no-details') {
+      out.includeDetails = false;
+      continue;
+    }
+    if (arg === '--no-comments') {
+      out.includeComments = false;
+      continue;
+    }
+    throw new Error(`Unsupported platform-batch-export argument: ${arg}`);
+  }
+
+  if (!out.batchId) {
+    throw new Error('Please provide --batch-id.');
+  }
+  return out;
+}
+
+async function runPlatformBatchExportCommand(argv) {
+  const args = parsePlatformBatchExportArgs(argv);
+  const store = createPlatformBatchStore({ dataDir: args.dataDir });
+  const batch = await store.getBatchResult(args.batchId);
+  if (!batch) {
+    throw new Error(`Batch not found: ${args.batchId}`);
+  }
+  const exported = await exportBatchResult(batch, {
+    outputDir: args.exportDir,
+    overwrite: args.overwrite,
+    includePosts: args.includePosts,
+    includeDetails: args.includeDetails,
+    includeComments: args.includeComments,
+  });
+  console.log(JSON.stringify(exported, null, 2));
+}
+
+function parsePlatformBatchReplayArgs(argv) {
+  const out = {
+    batchId: '',
+    snapshot: '',
+    strict: false,
+    dataDir: process.env.OPENCRAWLER_DATA_DIR || 'data',
+  };
+
+  for (let i = 0; i < argv.length; i += 1) {
+    const arg = argv[i];
+    if (arg === '--batch-id') {
+      out.batchId = argv[++i] || '';
+      continue;
+    }
+    if (arg === '--snapshot') {
+      out.snapshot = argv[++i] || '';
+      continue;
+    }
+    if (arg === '--strict') {
+      out.strict = true;
+      continue;
+    }
+    if (arg === '--data-dir') {
+      out.dataDir = argv[++i] || out.dataDir;
+      continue;
+    }
+    throw new Error(`Unsupported platform-batch-replay argument: ${arg}`);
+  }
+
+  if (!out.batchId) {
+    throw new Error('Please provide --batch-id.');
+  }
+  return out;
+}
+
+async function runPlatformBatchReplayCommand(argv) {
+  const args = parsePlatformBatchReplayArgs(argv);
+  const store = createPlatformBatchStore({ dataDir: args.dataDir });
+  const replay = await replayPlatformBatch(args.batchId, {
+    snapshot: args.snapshot,
+    strict: args.strict,
+  }, { store });
+  console.log(JSON.stringify(replay, null, 2));
+}
+
 function parseArgs(argv) {
   const args = {
     query: '',
@@ -502,6 +681,11 @@ function printUsage() {
     '  node src/cli/main.mjs tools',
     '  node src/cli/main.mjs invoke opencrawler.run --input-json \'{"urls":["https://example.com"],"maxPages":1}\'',
     '',
+    'Platform batch mock flow:',
+    '  node src/cli/main.mjs platform-batch --platform bilibili --keyword AI --tasks search,detail,comments --save',
+    '  node src/cli/main.mjs platform-batch-export --batch-id <batch_id>',
+    '  node src/cli/main.mjs platform-batch-replay --batch-id <batch_id> --snapshot bilibili_mock_basic',
+    '',
     'Agent runtime:',
     '  node src/cli/main.mjs agent "帮我抓这个B站视频评论 https://www.bilibili.com/video/BVxxxx"',
     'Options:',
@@ -650,6 +834,18 @@ async function run() {
   }
   if (rawArgs[0] === 'agent') {
     await runAgentCommand(rawArgs.slice(1));
+    return;
+  }
+  if (rawArgs[0] === 'platform-batch') {
+    await runPlatformBatchCommand(rawArgs.slice(1));
+    return;
+  }
+  if (rawArgs[0] === 'platform-batch-export') {
+    await runPlatformBatchExportCommand(rawArgs.slice(1));
+    return;
+  }
+  if (rawArgs[0] === 'platform-batch-replay') {
+    await runPlatformBatchReplayCommand(rawArgs.slice(1));
     return;
   }
 

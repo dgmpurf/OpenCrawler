@@ -1,0 +1,8 @@
+{
+  "title_required": true,
+  "text_min_chars": 110,
+  "must_contain": ["fallback selectors", "quality regression"],
+  "must_not_contain": ["Copyright"],
+  "expected_quality_min": 0.6,
+  "expected_method_one_of": ["selector-profile", "universal"]
+}

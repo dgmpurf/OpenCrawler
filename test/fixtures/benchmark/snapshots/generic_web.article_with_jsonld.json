@@ -1,0 +1,10 @@
+{
+  "title": "JSON-LD Benchmark Article",
+  "text_hash": "90c5420df124e661525b6dd8598c0650f92eae4fe23bb97f2f8c2c0b67ec46d2",
+  "content_chars": 222,
+  "paragraph_count": 1,
+  "quality": 0.73,
+  "method": "json_ld",
+  "warnings": [],
+  "comments_hash": ""
+}

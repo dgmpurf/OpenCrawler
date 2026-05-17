@@ -1,0 +1,92 @@
+[
+  {
+    "id": "weibo-mock-post-1",
+    "platform": "weibo",
+    "mode": "mock",
+    "source": "weibo",
+    "url": "https://m.weibo.cn/detail/mock001",
+    "title": "Mock Weibo post 1: crawler task flow",
+    "text": "Synthetic Weibo public-style post 1 for safe search, detail, comments, creator, batch, and replay QA.",
+    "user": "OpenCrawler Mock Weibo",
+    "author": "OpenCrawler Mock Weibo",
+    "authorId": "weibo-mock-author-1",
+    "createdAt": "2026-05-17T01:00:00.000Z",
+    "engagement": {
+      "likes": 99,
+      "comments": 2,
+      "shares": 1
+    },
+    "metadata": {
+      "platform": "weibo",
+      "mode": "mock",
+      "mock": true,
+      "mock_selectable": true,
+      "selectable_for_real": false,
+      "real_mode_available": false,
+      "real_mode_enabled": false,
+      "official_api_planned": true,
+      "requires_credentials": false,
+      "safety_note": "Weibo is currently mock-only for platform task flows. Real official API mode is planned but not enabled."
+    }
+  },
+  {
+    "id": "weibo-mock-post-2",
+    "platform": "weibo",
+    "mode": "mock",
+    "source": "weibo",
+    "url": "https://m.weibo.cn/detail/mock001-2",
+    "title": "Mock Weibo post 2: crawler task flow",
+    "text": "Synthetic Weibo public-style post 2 for safe search, detail, comments, creator, batch, and replay QA.",
+    "user": "OpenCrawler Mock Weibo 2",
+    "author": "OpenCrawler Mock Weibo 2",
+    "authorId": "weibo-mock-author-2",
+    "createdAt": "2026-05-17T02:00:00.000Z",
+    "engagement": {
+      "likes": 98,
+      "comments": 3,
+      "shares": 2
+    },
+    "metadata": {
+      "platform": "weibo",
+      "mode": "mock",
+      "mock": true,
+      "mock_selectable": true,
+      "selectable_for_real": false,
+      "real_mode_available": false,
+      "real_mode_enabled": false,
+      "official_api_planned": true,
+      "requires_credentials": false,
+      "safety_note": "Weibo is currently mock-only for platform task flows. Real official API mode is planned but not enabled."
+    }
+  },
+  {
+    "id": "weibo-mock-post-3",
+    "platform": "weibo",
+    "mode": "mock",
+    "source": "weibo",
+    "url": "https://m.weibo.cn/detail/mock001-3",
+    "title": "Mock Weibo post 3: crawler task flow",
+    "text": "Synthetic Weibo public-style post 3 for safe search, detail, comments, creator, batch, and replay QA.",
+    "user": "OpenCrawler Mock Weibo 3",
+    "author": "OpenCrawler Mock Weibo 3",
+    "authorId": "weibo-mock-author-3",
+    "createdAt": "2026-05-17T03:00:00.000Z",
+    "engagement": {
+      "likes": 97,
+      "comments": 4,
+      "shares": 3
+    },
+    "metadata": {
+      "platform": "weibo",
+      "mode": "mock",
+      "mock": true,
+      "mock_selectable": true,
+      "selectable_for_real": false,
+      "real_mode_available": false,
+      "real_mode_enabled": false,
+      "official_api_planned": true,
+      "requires_credentials": false,
+      "safety_note": "Weibo is currently mock-only for platform task flows. Real official API mode is planned but not enabled."
+    }
+  }
+]

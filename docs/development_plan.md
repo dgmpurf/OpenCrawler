@@ -2,7 +2,7 @@
 
 ## Current milestone
 
-Platform Adapter Capability v2 is implemented and wired in the crawler core.
+Crawler Capability Phase 14 is implemented for a minimal local crawler debug dashboard.
 
 Completed in this milestone:
 
@@ -14,9 +14,49 @@ Completed in this milestone:
 - Added mock-first Bilibili task methods without enabling real platform mode.
 - Added capability matrix and reference documents for Phase 3 planning.
 - Exposed capability metadata through `/api/v1/adapters` and `/api/v1/adapters/{adapter_id}`.
+- Added Content Extraction v2 with structured data, readability extraction,
+  boilerplate cleaning, quality scoring, and `/api/v1/extract/preview`.
+- Added optional live smoke configuration under `tests/live/`.
+- Added a safe public target list for manual live checks.
+- Added `npm run smoke:live`, which requires `OPENCRAWLER_LIVE_TEST=1`.
+- Kept live smoke checks out of normal test runs.
+- Added URL normalization for dedupe keys and cache keys.
+- Added deterministic fingerprints for text, JSON, URLs, content, and comments.
+- Added local file-based crawl cache with TTL, capped bodies, stats, and clear support.
+- Added seed, URL, article, and comment dedup helpers.
+- Integrated optional fetch cache metadata into the fetch pipeline.
+- Added dedup stats to crawl results.
+- Added `/api/v1/cache/stats` and `/api/v1/cache/clear`.
+- Kept generated cache data ignored by git.
+- Added normalized error taxonomy for safety, network, HTTP, parse, adapter, cache, dedup, render, policy, and unknown failures.
+- Added warning taxonomy for cache, duplicate, extraction quality, template change, retry, robots, and host cooldown signals.
+- Added crawl event model and in-memory observability collector.
+- Integrated fetch, crawl runner, generic extraction, and saved run debug reports with sanitized observability metadata.
+- Added `/api/v1/observability/summary`, `/api/v1/observability/errors`, `/api/v1/observability/events`, and `/api/v1/runs/<runId>/debug-report`.
+- Added synthetic benchmark fixtures for generic web, The Paper, Jiemian, RSS, Atom, sitemap, and mock comment paths.
+- Added expected-output threshold files for required title/text fields, boilerplate exclusions, quality minimums, and adapter/parser counts.
+- Added compact benchmark snapshots that store fingerprints and metrics instead of full article text.
+- Added `scripts/benchmark-extraction.mjs` and `npm run benchmark:fixtures` for local fixture-only regression checks.
+- Added benchmark tests for fixture loading, expected-output validation, quality grades, deterministic snapshots, adapter coverage stats, and no-network behavior.
+- Added `/crawler-debug` in Control UI for local crawler QA.
+- Added `/api/v1/platforms/task` for mock-first platform tasks.
+- Added a crawler debug API helper for adapters, map preview, extraction preview, cache stats, cache clear, observability summary, errors, and events.
+- Added dashboard sections for adapter capabilities, map/discovery preview, extract preview, cache stats, observability, recent errors/events, and benchmark command guidance.
+- Added frontend tests for the debug view and API helper.
 
 ## Next recommended work
 
+- Use fixture benchmark results as the first regression signal before changing adapters or extraction heuristics.
+- Use `/crawler-debug` for manual QA before changing crawler adapters, extraction heuristics, or observability wiring.
+- Use Platform Task Preview in `/crawler-debug` to verify mock search/detail/comments/creator flows before adding real platform integrations.
+- Use observability summaries to tune future crawler planning and retry decisions.
+- Expose dedup/cache metadata in frontend developer preview views when the UI consumes crawl stats.
+- Expose normalized errors, warnings, and debug reports in frontend developer preview views.
+- Run manual live smoke only when explicitly validating public crawler behavior.
+- Keep map discovery results provenance-safe when generating crawler seeds for future crawl runs.
+- Use extraction quality metadata to decide when future optional rendering or template repair is worth attempting.
+- Add frontend preview/approval flow for discovered seeds before auto-start.
+- Add frontend UX hooks for `/api/v1/map` when we expose seeded discovery in the UI.
 - Add frontend consumption of `/api/v1/adapters` for dynamic platform source rendering.
 - Add explicit API validation examples for unsupported task requests.
 - Add `search` and `creator` safe behavior for public sources where feasible.
@@ -31,3 +71,36 @@ Completed in this milestone:
 - Proxy rotation or anti-bot evasion.
 - Private-data scraping.
 - GitHub Actions CI restoration.
+## Crawler Capability Phase 17: Platform Batch Storage and Export
+
+- Added local JSON/JSONL storage for platform batch results under `data/platform_batches/`.
+- Added JSONL export under `exports/platform_batches/`.
+- Added `/api/v1/platforms/batch` for Bilibili mock `search -> detail -> comments` batch runs.
+- Added saved batch list, detail, delete, and export endpoints.
+- Added CLI commands for running and exporting platform batches.
+- Kept Sentigraph integration paused.
+- Kept Bilibili real mode unavailable and disabled.
+
+## Crawler Capability Phase 18: Platform Batch Replay / Regression QA
+
+- Added replay support for saved platform batch results.
+- Added compact Bilibili mock regression snapshot support under `tests/fixtures/platform_batches/snapshots/`.
+- Added synthetic saved batch fixtures for deterministic replay tests.
+- Added `/api/v1/platforms/batches/<batch_id>/replay`.
+- Added `/api/v1/platforms/batches/<batch_id>/qa-report`.
+- Added CLI replay command for saved platform batches.
+- Replay checks validate schemas, counts, mock safety metadata, no-real-mode metadata, no credentials/cookies, export compatibility, and dedupe consistency.
+- Kept Sentigraph integration paused.
+- Kept Bilibili real mode unavailable and disabled.
+
+## Crawler Capability Phase 19: Multi-platform Mock Expansion
+
+- Added mock task support for Reddit, Weibo, Zhihu, and Tieba.
+- Preserved existing Reddit and Weibo safe public comment extraction compatibility.
+- Added new registered mock adapters for Zhihu and Tieba.
+- Extended `/api/v1/platforms/task` coverage across search, detail, comments, and creator for the new mock platforms.
+- Extended `/api/v1/platforms/batch` to support mock `search -> detail -> comments` batches for Reddit, Weibo, Zhihu, and Tieba.
+- Added synthetic fixtures and platform-specific replay snapshots.
+- Verified saved batch storage, export, and replay QA across the new mock platforms.
+- Kept Sentigraph integration paused.
+- Kept all real platform modes unavailable and disabled.

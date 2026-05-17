@@ -15,7 +15,10 @@ test('platform contract metadata validates for mock/public/disabled modes', () =
 
   assert.equal(bilibili.publicMode, false);
   assert.equal(bilibili.mock, true);
+  assert.equal(bilibili.search, true);
+  assert.equal(bilibili.detail, true);
   assert.equal(bilibili.comments, true);
+  assert.equal(bilibili.creator, true);
   assert.equal(bilibili.realModeAvailable, false);
   assert.equal(bilibili.officialApiPlanned, true);
 

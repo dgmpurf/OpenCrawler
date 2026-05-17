@@ -1,0 +1,26 @@
+{
+  "pages": [
+    {
+      "name": "example",
+      "url": "https://example.com"
+    }
+  ],
+  "feeds": [
+    {
+      "name": "w3c-news",
+      "url": "https://www.w3.org/blog/news/feed/"
+    }
+  ],
+  "sitemaps": [
+    {
+      "name": "w3c-sitemap",
+      "url": "https://www.w3.org/sitemap.xml"
+    }
+  ],
+  "browser_rendering": [
+    {
+      "name": "example",
+      "url": "https://example.com"
+    }
+  ]
+}

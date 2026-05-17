@@ -1,0 +1,10 @@
+{
+  "title_required": true,
+  "text_min_chars": 120,
+  "must_contain": ["public news article structure", "profile selectors"],
+  "must_not_contain": ["Copyright"],
+  "expected_author": "The Paper Bench Desk",
+  "expected_published_at_present": true,
+  "expected_quality_min": 0.7,
+  "expected_method_one_of": ["selector-profile", "universal"]
+}

@@ -6,7 +6,7 @@ export const TAB_GROUPS = [
   { label: "chat", tabs: ["chat"] },
   {
     label: "control",
-    tabs: ["overview", "crawl", "channels", "instances", "sessions", "usage", "cron"],
+    tabs: ["overview", "crawl", "crawlerDebug", "channels", "instances", "sessions", "usage", "cron"],
   },
   { label: "agent", tabs: ["agents", "skills", "nodes", "dreams"] },
   {
@@ -28,6 +28,7 @@ export type Tab =
   | "agents"
   | "overview"
   | "crawl"
+  | "crawlerDebug"
   | "channels"
   | "instances"
   | "sessions"
@@ -50,6 +51,7 @@ const TAB_PATHS: Record<Tab, string> = {
   agents: "/agents",
   overview: "/overview",
   crawl: "/crawl",
+  crawlerDebug: "/crawler-debug",
   channels: "/channels",
   instances: "/instances",
   sessions: "/sessions",
@@ -167,6 +169,8 @@ export function iconForTab(tab: Tab): IconName {
       return "barChart";
     case "crawl":
       return "globe";
+    case "crawlerDebug":
+      return "bug";
     case "channels":
       return "link";
     case "instances":

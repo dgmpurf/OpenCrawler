@@ -1,7 +1,13 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
+import { mkdtemp, rm } from 'node:fs/promises';
+import { tmpdir } from 'node:os';
+import path from 'node:path';
 
 import { createApiServer } from '../src/api/server.mjs';
+import { createObservabilityCollector } from '../src/core/observability.mjs';
+import { normalizeError } from '../src/core/error-taxonomy.mjs';
+import { createWarning } from '../src/core/warnings.mjs';
 
 function makeResultTracker() {
   return {
@@ -26,9 +32,9 @@ function makeAdapters() {
       mode: 'public',
       extractContent: async () => ({ ok: true }),
       capabilities: {
-        search: false,
+        search: true,
         detail: true,
-        creator: false,
+        creator: true,
         comments: false,
         nestedComments: false,
         feed: false,
@@ -58,9 +64,9 @@ function makeAdapters() {
       mode: 'mock',
       matchUrl: () => false,
       capabilities: {
-        search: false,
+        search: true,
         detail: true,
-        creator: false,
+        creator: true,
         comments: true,
         nestedComments: true,
         feed: false,
@@ -155,6 +161,9 @@ test('GET /api/v1/adapters exposes normalized capability metadata', async () => 
   assert.equal(bilibili.official_api_planned, true);
   assert.equal(bilibili.requires_credentials, false);
   assert.equal(bilibili.capabilities.comments, true);
+  assert.equal(bilibili.capabilities.search, true);
+  assert.equal(bilibili.capabilities.detail, true);
+  assert.equal(bilibili.capabilities.creator, true);
   assert.equal(bilibili.capabilities.nested_comments, true);
   assert.equal(bilibili.capabilities.mock, true);
   assert.equal(bilibili.safety.no_login, true);
@@ -306,4 +315,171 @@ test('optional API key accepts correct key', async () => {
   const payload = await response.json();
   assert.equal(payload.ok, true);
   assert.equal(tracker.lastArgs.scrapeContent, true);
+});
+
+test('GET /api/v1/cache/stats returns ok', async () => {
+  const cacheDir = await mkdtemp(path.join(tmpdir(), 'opencrawler-api-cache-'));
+  try {
+    const { response } = await withServer({
+      runner: async () => ({}),
+      path: '/api/v1/cache/stats',
+      options: { cacheDir },
+    });
+
+    assert.equal(response.status, 200);
+    const payload = await response.json();
+    assert.equal(payload.ok, true);
+    assert.equal(payload.stats.enabled, true);
+    assert.equal(typeof payload.stats.entries, 'number');
+  } finally {
+    await rm(cacheDir, { recursive: true, force: true });
+  }
+});
+
+test('POST /api/v1/cache/clear clears cache directory', async () => {
+  const cacheDir = await mkdtemp(path.join(tmpdir(), 'opencrawler-api-cache-'));
+  try {
+    const { response } = await withServer({
+      runner: async () => ({}),
+      path: '/api/v1/cache/clear',
+      method: 'POST',
+      options: { cacheDir },
+    });
+
+    assert.equal(response.status, 200);
+    const payload = await response.json();
+    assert.equal(payload.ok, true);
+    assert.equal(payload.cleared, true);
+  } finally {
+    await rm(cacheDir, { recursive: true, force: true });
+  }
+});
+
+test('GET /api/v1/observability/summary returns ok', async () => {
+  const observability = createObservabilityCollector();
+  observability.emit({
+    type: 'fetch_failed',
+    url: 'https://example.com',
+    metadata: {
+      error: normalizeError('network timeout'),
+      warnings: [createWarning('retry_scheduled')],
+    },
+  });
+
+  const { response } = await withServer({
+    runner: async () => ({}),
+    path: '/api/v1/observability/summary',
+    options: { observability },
+  });
+
+  assert.equal(response.status, 200);
+  const payload = await response.json();
+  assert.equal(payload.ok, true);
+  assert.equal(payload.summary.errors_total, 1);
+  assert.equal(payload.summary.by_error_code.timeout, 1);
+});
+
+test('GET /api/v1/observability/errors returns normalized errors', async () => {
+  const observability = createObservabilityCollector();
+  observability.emit({
+    type: 'fetch_failed',
+    url: 'https://example.com',
+    metadata: {
+      error: normalizeError('503 Service Unavailable', { status: 503 }),
+    },
+  });
+
+  const { response } = await withServer({
+    runner: async () => ({}),
+    path: '/api/v1/observability/errors',
+    options: { observability },
+  });
+
+  assert.equal(response.status, 200);
+  const payload = await response.json();
+  assert.equal(payload.ok, true);
+  assert.equal(payload.errors[0].code, 'http_5xx');
+});
+
+test('GET /api/v1/observability/events supports filters', async () => {
+  const observability = createObservabilityCollector();
+  observability.emit({ type: 'fetch_started', run_id: 'run-a', url: 'https://example.com/a' });
+  observability.emit({ type: 'fetch_finished', run_id: 'run-b', url: 'https://example.com/b' });
+
+  const { response } = await withServer({
+    runner: async () => ({}),
+    path: '/api/v1/observability/events?run_id=run-a&type=fetch_started',
+    options: { observability },
+  });
+
+  assert.equal(response.status, 200);
+  const payload = await response.json();
+  assert.equal(payload.ok, true);
+  assert.equal(payload.events.length, 1);
+  assert.equal(payload.events[0].run_id, 'run-a');
+});
+
+test('GET /api/v1/runs/:runId/debug-report returns report for fake saved run', async () => {
+  const runId = '20260515-213045-a1b2c3';
+  const fakeStore = {
+    async getRun(id) {
+      if (id !== runId) {
+        return null;
+      }
+      return {
+        result: {
+          runId,
+          stats: {
+            observability: {
+              events_total: 2,
+              errors_total: 1,
+              warnings_total: 1,
+              by_error_code: { rate_limited: 1 },
+              by_warning_code: { low_quality_extraction: 1 },
+            },
+          },
+        },
+        items: [
+          {
+            url: 'https://example.com/a',
+            error: '429 Too Many Requests',
+            errorDetail: normalizeError('429 Too Many Requests', { status: 429 }),
+            warnings: [createWarning('low_quality_extraction')],
+          },
+        ],
+        errors: [],
+        events: [],
+      };
+    },
+    async listRuns() {
+      return [];
+    },
+  };
+
+  const { response } = await withServer({
+    runner: async () => ({}),
+    path: `/api/v1/runs/${runId}/debug-report`,
+    options: { storage: fakeStore },
+  });
+
+  assert.equal(response.status, 200);
+  const payload = await response.json();
+  assert.equal(payload.ok, true);
+  assert.equal(payload.run_id, runId);
+  assert.equal(payload.errors[0].code, 'rate_limited');
+  assert.equal(payload.warnings[0].code, 'low_quality_extraction');
+  assert.equal(payload.failed_items.length, 1);
+  assert.equal(payload.recommendations.length >= 1, true);
+});
+
+test('GET /api/v1/runs/:runId/debug-report rejects invalid runId', async () => {
+  const { response } = await withServer({
+    runner: async () => ({}),
+    path: '/api/v1/runs/..%2Fsecret/debug-report',
+  });
+
+  assert.equal(response.status, 400);
+  const payload = await response.json();
+  assert.equal(payload.ok, false);
+  assert.equal(payload.error.code, 'INVALID_REQUEST');
 });

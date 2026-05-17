@@ -2,6 +2,8 @@ import { bilibiliAdapter } from './bilibili.mjs';
 import { genericWebAdapter } from './generic-web.mjs';
 import { redditAdapter } from './reddit.mjs';
 import { weiboAdapter } from './weibo.mjs';
+import { zhihuAdapter } from './zhihu.mjs';
+import { tiebaAdapter } from './tieba.mjs';
 import { thePaperAdapter } from './the-paper.mjs';
 import { jiemianAdapter } from './jiemian.mjs';
 import { isSupportedTask, normalizeTaskType, TASK_DETAIL } from './task-types.mjs';
@@ -12,6 +14,8 @@ export const defaultAdapters = Object.freeze([
   bilibiliAdapter,
   redditAdapter,
   weiboAdapter,
+  zhihuAdapter,
+  tiebaAdapter,
   thePaperAdapter,
   jiemianAdapter,
   genericWebAdapter,

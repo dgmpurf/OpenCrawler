@@ -26,6 +26,7 @@ describe("iconForTab", () => {
       chat: "messageSquare",
       overview: "barChart",
       crawl: "globe",
+      crawlerDebug: "bug",
       channels: "link",
       instances: "radio",
       sessions: "fileText",
@@ -59,6 +60,7 @@ describe("titleForTab", () => {
       chat: "Chat",
       overview: "Overview",
       crawl: "Crawl",
+      crawlerDebug: "Crawler Debug",
       channels: "Channels",
       instances: "Instances",
       sessions: "Sessions",
@@ -86,6 +88,7 @@ describe("subtitleForTab", () => {
       chat: "Gateway chat for quick interventions.",
       overview: "Status, entry points, health.",
       crawl: "Public crawl previews and mock platform workflows.",
+      crawlerDebug: "Crawler adapters, discovery, extraction, cache, and observability.",
       channels: "Channels and settings.",
       instances: "Connected clients and nodes.",
       sessions: "Active sessions and defaults.",
@@ -150,6 +153,7 @@ describe("pathForTab", () => {
     expect(pathForTab("chat")).toBe("/chat");
     expect(pathForTab("overview")).toBe("/overview");
     expect(pathForTab("crawl")).toBe("/crawl");
+    expect(pathForTab("crawlerDebug")).toBe("/crawler-debug");
   });
 
   it("prepends base path", () => {
@@ -163,6 +167,7 @@ describe("tabFromPath", () => {
     expect(tabFromPath("/chat")).toBe("chat");
     expect(tabFromPath("/overview")).toBe("overview");
     expect(tabFromPath("/crawl")).toBe("crawl");
+    expect(tabFromPath("/crawler-debug")).toBe("crawlerDebug");
     expect(tabFromPath("/sessions")).toBe("sessions");
     expect(tabFromPath("/dreaming")).toBe("dreams");
     expect(tabFromPath("/dreams")).toBe("dreams");

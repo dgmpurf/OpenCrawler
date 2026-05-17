@@ -1,0 +1,19 @@
+{
+  "platform": "bilibili",
+  "mode": "mock",
+  "task_type": "creator",
+  "record": {
+    "id": "bilibili-mock-creator-1",
+    "platform": "bilibili",
+    "url": "https://space.bilibili.com/mock-creator",
+    "name": "OpenCrawler Mock UP",
+    "description": "Synthetic Bilibili creator profile for safe platform task testing.",
+    "followers": 1200,
+    "following": 8,
+    "posts_count": 3,
+    "metadata": {
+      "mock": true,
+      "mode": "mock"
+    }
+  }
+}

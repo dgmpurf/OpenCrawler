@@ -73,6 +73,7 @@
 - `src/api/server.mjs`
 - `test/api.server.test.mjs`
 - `docs/platform_capability_matrix.md`
+- `docs/platform_sources.md`
 - `docs/crawler_platform_model.md`
 - `docs/platform_sources.md`
 - `docs/demo_checklist.md`
@@ -138,3 +139,494 @@
 ## Next Recommended Step
 
 - Add a real model-provider planning interface behind the same planner contract, keeping rule-based planner as the deterministic test provider.
+
+# Phase 14: Firecrawl-like Map / Discovery v2
+
+## Changed Files
+
+- `src/discovery/site-map.mjs`
+- `src/api/server.mjs`
+- `test/discovery.site-map.test.mjs`
+- `test/api.map.test.mjs`
+- `test/api.validation.test.mjs`
+- `docs/crawler_capability_matrix.md`
+- `docs/platform_capability_matrix.md`
+- `docs/platform_sources.md`
+- `docs/development_plan.md`
+- `docs/implementation_backlog.md`
+- `docs/demo_checklist.md`
+- `docs/progress.md`
+- `README.md`
+- `progress.md`
+
+## Validation Notes
+
+- `npm test` (map/discovery surface tests added and included)
+- `npm run check`
+- `python -m pytest`
+
+## Known limitations
+
+- Discovery uses safe URL validation and conservative defaults.
+- Frontend consumption of `/api/v1/map` is still a follow-up task.
+- No real web access is required by discovery tests.
+- Bilibili remains mock-only and no real Bilibili API mode was introduced.
+
+# Crawler Capability Phase 5: discover-and-start seed workflow
+
+## Changed files
+
+- `src/discovery/seed-builder.mjs`
+- `src/discovery/site-map.mjs`
+- `src/api/request-validation.mjs`
+- `src/api/server.mjs`
+- `test/discovery.seed-builder.test.mjs`
+- `test/discovery.site-map.test.mjs`
+- `test/api.discover-and-start.test.mjs`
+- `test/api.validation.test.mjs`
+- `docs/crawler_capability_matrix.md`
+- `docs/platform_capability_matrix.md`
+- `docs/platform_sources.md`
+- `docs/development_plan.md`
+- `docs/implementation_backlog.md`
+- `docs/demo_checklist.md`
+- `docs/progress.md`
+- `README.md`
+
+## Validation notes
+
+- `npm test` (phase 5 discovery/crawl/bootstrap tests added)
+- `npm run check`
+- `python -m pytest`
+
+## Known limitations
+
+- Seed building is currently API-level bootstrap only and not yet wired to frontend UI.
+- Crawl/start compatibility is preserved by adding a wrapper endpoint instead of changing existing `/api/v1/crawl/start`.
+- External/private/unsafe URL protections are inherited and kept strict.
+- Bilibili remains mock-only.
+
+# Crawler Capability Phase 7: Content Extraction v2
+
+## Changed files
+
+- `src/parser/extracted-article.mjs`
+- `src/parser/structured-data.mjs`
+- `src/parser/readability-extractor.mjs`
+- `src/parser/boilerplate-cleaner.mjs`
+- `src/parser/extraction-quality.mjs`
+- `src/parser/content-extractor-v2.mjs`
+- `src/adapters/generic-web.mjs`
+- `src/api/request-validation.mjs`
+- `src/api/server.mjs`
+- `test/parser.structured_data.test.mjs`
+- `test/parser.readability_extractor.test.mjs`
+- `test/parser.boilerplate_cleaner.test.mjs`
+- `test/parser.extraction_quality.test.mjs`
+- `test/api.extract_preview.test.mjs`
+- `package.json`
+- `README.md`
+- `docs/crawler_capability_matrix.md`
+- `docs/development_plan.md`
+- `docs/implementation_backlog.md`
+- `docs/demo_checklist.md`
+- `docs/progress.md`
+
+## Validation notes
+
+- Added fixture-only parser and extraction preview tests.
+- Full requested validation remains local only.
+
+## Known limitations
+
+- Content Extraction v2 is HTML-only and does not add browser rendering.
+- Live preview fetch is disabled by default and must pass existing safe URL validation when enabled.
+- No real Bilibili API, credentials, login, cookies, captcha solving, proxy rotation, anti-bot evasion, or private-data scraping was added.
+
+# Crawler Capability Phase 9: optional live smoke framework
+
+## Changed files
+
+- `tests/live/live_config.py`
+- `tests/live/live_targets.json`
+- `tests/live/test_live_smoke.py`
+- `tests/test_live_config.py`
+- `scripts/live-smoke.mjs`
+- `package.json`
+- `README.md`
+- `docs/crawler_capability_matrix.md`
+- `docs/development_plan.md`
+- `docs/implementation_backlog.md`
+- `docs/demo_checklist.md`
+- `docs/progress.md`
+- `progress.md`
+
+## Validation notes
+
+- Live smoke tests are skipped unless `OPENCRAWLER_LIVE_TEST=1`.
+- Normal pytest coverage verifies safe defaults, unsafe target rejection, and that Bilibili real targets are not configured.
+- The live smoke target list uses only safe public URLs and small limits.
+
+## Known limitations
+
+- Live smoke tests require a local OpenCrawler API server for API endpoint checks.
+- Browser rendering smoke is opt-in and skips when the renderer endpoint is unavailable.
+- No GitHub Actions workflow was added or restored.
+
+# Crawler Capability Phase 10: Cache / Dedup / Fingerprint v2
+
+## Changed files
+
+- `src/core/url-normalizer.mjs`
+- `src/core/fingerprint.mjs`
+- `src/core/dedup.mjs`
+- `src/cache/crawl-cache.mjs`
+- `src/core/fetcher.mjs`
+- `src/discovery/seed-builder.mjs`
+- `src/cli/crawl-runner.mjs`
+- `src/adapters/generic-web.mjs`
+- `src/api/request-validation.mjs`
+- `src/api/server.mjs`
+- `test/url-normalizer.test.mjs`
+- `test/fingerprint.test.mjs`
+- `test/cache.crawl-cache.test.mjs`
+- `test/dedup.test.mjs`
+- `test/fetcher.test.mjs`
+- `test/discovery.seed-builder.test.mjs`
+- `test/crawl-runner.dedup.test.mjs`
+- `test/api.validation.test.mjs`
+- `test/api.server.test.mjs`
+- `scripts/check-crawler.mjs`
+- `.gitignore`
+- `package.json`
+- `README.md`
+- `docs/crawler_capability_matrix.md`
+- `docs/development_plan.md`
+- `docs/implementation_backlog.md`
+- `docs/demo_checklist.md`
+- `docs/progress.md`
+- `progress.md`
+
+## Validation notes
+
+- Local validation only.
+- Live smoke remains skipped unless explicitly enabled with `OPENCRAWLER_LIVE_TEST=1`.
+- Cache tests use temp directories and no live network requests.
+
+## Known limitations
+
+- Cache is local JSON data, not a database.
+- Cache pruning beyond TTL and manual clear is not yet implemented.
+- Cache hit/miss and dedup stats are backend-visible but not yet surfaced in frontend UI.
+- No real Bilibili API, credentials, login, cookies, captcha solving, proxy rotation, stealth, anti-bot evasion, or private-data scraping was added.
+
+## Next recommended step
+
+- Surface cache and dedup metadata in frontend/debug previews and use it to improve crawl planning decisions.
+
+# Crawler Capability Phase 12: Error Taxonomy / Observability v2
+
+## Changed files
+
+- `src/core/error-taxonomy.mjs`
+- `src/core/warnings.mjs`
+- `src/core/crawl-events.mjs`
+- `src/core/observability.mjs`
+- `src/core/fetcher.mjs`
+- `src/cli/crawl-runner.mjs`
+- `src/adapters/generic-web.mjs`
+- `src/api/request-validation.mjs`
+- `src/api/server.mjs`
+- `test/error-taxonomy.test.mjs`
+- `test/warnings.test.mjs`
+- `test/crawl-events.test.mjs`
+- `test/observability.test.mjs`
+- `test/fetcher.test.mjs`
+- `test/crawl-runner.dedup.test.mjs`
+- `test/api.server.test.mjs`
+- `package.json`
+- `README.md`
+- `docs/crawler_capability_matrix.md`
+- `docs/development_plan.md`
+- `docs/implementation_backlog.md`
+- `docs/demo_checklist.md`
+- `docs/progress.md`
+- `progress.md`
+
+## Validation notes
+
+- Local validation only.
+- Live smoke remains skipped unless explicitly enabled with `OPENCRAWLER_LIVE_TEST=1`.
+- Observability tests use fake fetch, fake storage, fixture metadata, and no live network requests.
+
+## Known limitations
+
+- Observability events are in-memory unless a crawl result is saved through local storage.
+- Debug report recommendations are simple rule-based hints.
+- No frontend observability view is connected yet.
+- GitHub Actions CI remains intentionally deleted.
+
+## Next recommended step
+
+- Surface normalized errors, warnings, and debug report recommendations in frontend developer/debug previews.
+
+# Crawler Capability Phase 13: Adapter Quality Benchmark / Fixture Benchmark Suite
+
+## Changed files
+
+- `scripts/benchmark-extraction.mjs`
+- `src/parser/content-extractor-v2.mjs`
+- `test/benchmark-extraction.test.mjs`
+- `test/fixtures/benchmark/**`
+- `package.json`
+- `README.md`
+- `docs/crawler_capability_matrix.md`
+- `docs/development_plan.md`
+- `docs/implementation_backlog.md`
+- `docs/demo_checklist.md`
+- `docs/progress.md`
+- `progress.md`
+
+## Validation notes
+
+- Local validation only.
+- Benchmark fixtures are synthetic and fixture-only.
+- Benchmark command: `npm run benchmark:fixtures`.
+- Snapshot refresh command: `npm run benchmark:fixtures -- --update-snapshots`.
+- The benchmark runner is designed not to call live network APIs.
+- `npm test`: 220 passed.
+- `npm run check`: checked 46 crawler files.
+- `python -m pytest`: 15 passed, 5 skipped.
+- `npm run benchmark:fixtures`: 16/16 benchmark fixtures passed, 0 failed, 3 quality warnings.
+
+## Known limitations
+
+- Benchmark thresholds are intentionally lightweight and fixture-driven.
+- Benchmark reports are local only and not uploaded to CI.
+- Snapshot history is compact but does not yet include trend analysis.
+- Live smoke remains separate and disabled by default.
+- No real Bilibili API, credentials, login, cookies, captcha solving, proxy rotation, stealth, anti-bot evasion, private-data scraping, or GitHub Actions workflow was added.
+
+## Next recommended step
+
+- Use fixture benchmark results as the default regression signal before changing extraction heuristics or platform adapters.
+
+# Crawler Capability Phase 14: Minimal Crawler Dashboard / Debug UI
+
+## Changed files
+
+- `ui/src/ui/crawler-debug-api.ts`
+- `ui/src/ui/controllers/crawler-debug.ts`
+- `ui/src/ui/views/crawler-debug.ts`
+- `ui/src/ui/crawler-debug-api.test.ts`
+- `ui/src/ui/views/crawler-debug.test.ts`
+- `ui/src/ui/navigation.ts`
+- `ui/src/ui/navigation.test.ts`
+- `ui/src/ui/app.ts`
+- `ui/src/ui/app-view-state.ts`
+- `ui/src/ui/app-settings.ts`
+- `ui/src/ui/app-render.ts`
+- `ui/src/i18n/locales/en.ts`
+- `README.md`
+- `docs/demo_checklist.md`
+- `docs/development_plan.md`
+- `docs/implementation_backlog.md`
+- `docs/progress.md`
+- `progress.md`
+
+## Validation notes
+
+- Local validation only.
+- New dashboard route: `/crawler-debug`.
+- API endpoints used:
+  - `GET /api/v1/adapters`
+  - `POST /api/v1/map`
+  - `POST /api/v1/extract/preview`
+  - `GET /api/v1/cache/stats`
+  - `POST /api/v1/cache/clear`
+  - `GET /api/v1/observability/summary`
+  - `GET /api/v1/observability/errors`
+  - `GET /api/v1/observability/events`
+
+## Known limitations
+
+- The dashboard is local debug/QA UI, not a production crawler product surface.
+- Benchmark summary is currently shown as a local command note because no benchmark summary API exists.
+- Live smoke remains manual and disabled by default.
+- Bilibili remains mock-only.
+- No real Bilibili API, credentials, login, cookies, captcha solving, proxy rotation, stealth, anti-bot evasion, private-data scraping, or GitHub Actions workflow was added.
+
+# Crawler Capability Phase 15: Platform Search Mock v2
+
+## Changed files
+
+- `src/api/request-validation.mjs`
+- `src/api/server.mjs`
+- `src/adapters/bilibili.mjs`
+- `src/adapters/task-router.mjs`
+- `src/adapters/platform-records.mjs`
+- `src/api/bilibili-mock.mjs`
+- `test/api.crawl-start.test.mjs`
+- `test/api.server.test.mjs`
+- `tests/fixtures/platforms/bilibili/*.json`
+- `ui/src/ui/crawler-debug-api.ts`
+- `ui/src/ui/controllers/crawler-debug.ts`
+- `ui/src/ui/views/crawler-debug.ts`
+- `ui/src/ui/crawler-debug-api.test.ts`
+- `ui/src/ui/views/crawler-debug.test.ts`
+- `README.md`
+- `docs/crawler_capability_matrix.md`
+- `docs/platform_capability_matrix.md`
+- `docs/crawler_platform_model.md`
+- `docs/demo_checklist.md`
+- `docs/development_plan.md`
+- `docs/implementation_backlog.md`
+- `docs/progress.md`
+- `progress.md`
+
+## Summary
+
+- Added `POST /api/v1/platforms/task` for mock-first platform task execution.
+- Implemented Bilibili mock `search`, `detail`, `comments`, and `creator` tasks.
+- Added normalized task records with snake_case fields while preserving existing camelCase compatibility.
+- Updated Bilibili capability metadata to show mock support for search/detail/comments/creator.
+- Added Platform Task Preview to `/crawler-debug`.
+- Bilibili real official API remains not implemented and disabled.
+
+## Known limitations
+
+- Only Bilibili has full mock task coverage in this phase.
+- Platform task endpoint is mock-only.
+- Real platform APIs, login, cookies, credentials, captcha solving, proxy rotation, stealth, anti-bot evasion, private-data scraping, live-smoke default enablement, and GitHub Actions CI remain out of scope.
+
+# Crawler Capability Phase 17: Platform Batch Storage and Export
+
+## Changed files
+
+- `src/platforms/batch-id.mjs`
+- `src/platforms/batch-store.mjs`
+- `src/platforms/batch-exporter.mjs`
+- `src/platforms/batch-runner.mjs`
+- `src/api/request-validation.mjs`
+- `src/api/server.mjs`
+- `src/cli/main.mjs`
+- `test/platforms.batch-store.test.mjs`
+- `test/platforms.batch-runner-exporter.test.mjs`
+- `test/api.platform-batches.test.mjs`
+- `README.md`
+- `docs/crawler_capability_matrix.md`
+- `docs/platform_capability_matrix.md`
+- `docs/crawler_platform_model.md`
+- `docs/demo_checklist.md`
+- `docs/development_plan.md`
+- `docs/implementation_backlog.md`
+- `docs/progress.md`
+- `progress.md`
+
+## Summary
+
+- Added safe platform batch IDs and local JSON/JSONL storage.
+- Added Bilibili mock batch runner for `search -> detail -> comments`.
+- Added saved batch list/detail/delete API endpoints.
+- Added JSONL export for posts, details, comments, and combined records.
+- Added CLI commands for running and exporting mock platform batches.
+
+## Known limitations
+
+- Bilibili remains mock-only.
+- Real platform APIs, login, cookies, credentials, QR login, captcha solving, proxy rotation, stealth, anti-bot evasion, private-data scraping, Sentigraph integration, live-smoke default enablement, and GitHub Actions CI remain out of scope.
+
+# Crawler Capability Phase 18: Platform Batch Replay / Regression QA
+
+## Changed files
+
+- `src/platforms/batch-replay.mjs`
+- `src/api/server.mjs`
+- `src/cli/main.mjs`
+- `test/platforms.batch-replay.test.mjs`
+- `test/api.platform-batch-replay.test.mjs`
+- `tests/fixtures/platform_batches/bilibili_mock_basic/metadata.json`
+- `tests/fixtures/platform_batches/bilibili_mock_basic/result.json`
+- `tests/fixtures/platform_batches/bilibili_mock_basic/posts.jsonl`
+- `tests/fixtures/platform_batches/bilibili_mock_basic/details.jsonl`
+- `tests/fixtures/platform_batches/bilibili_mock_basic/comments.jsonl`
+- `tests/fixtures/platform_batches/bilibili_mock_basic/errors.jsonl`
+- `tests/fixtures/platform_batches/bilibili_mock_basic/events.jsonl`
+- `tests/fixtures/platform_batches/snapshots/bilibili_mock_basic.snapshot.json`
+- `package.json`
+- `README.md`
+- `docs/demo_checklist.md`
+- `docs/development_plan.md`
+- `docs/implementation_backlog.md`
+- `docs/progress.md`
+- `progress.md`
+
+## Summary
+
+- Added local replay and regression QA for saved platform batch results.
+- Added compact snapshot comparison for Bilibili mock batches.
+- Added synthetic saved batch fixture data for deterministic replay tests.
+- Added API endpoints for replay and QA reports.
+- Added CLI command for replaying a saved platform batch.
+- Replay validates schemas, counts, mock safety metadata, no-real-mode metadata, no credentials/cookies, export compatibility, and dedupe consistency.
+
+## Known limitations
+
+- Replay is local fixture/storage QA only.
+- Snapshot fingerprints are compact regression signals, not full golden-output archives.
+- Sentigraph integration remains paused.
+- Bilibili remains mock-only.
+- Real platform APIs, login, cookies, credentials, QR login, captcha solving, proxy rotation, stealth, anti-bot evasion, private-data scraping, live-smoke default enablement, and GitHub Actions CI remain out of scope.
+
+# Crawler Capability Phase 19: Multi-platform Mock Expansion
+
+## Changed files
+
+- `src/adapters/platform-mock-utils.mjs`
+- `src/adapters/reddit.mjs`
+- `src/adapters/weibo.mjs`
+- `src/adapters/zhihu.mjs`
+- `src/adapters/tieba.mjs`
+- `src/adapters/registry.mjs`
+- `src/api/request-validation.mjs`
+- `src/api/server.mjs`
+- `src/platforms/batch-runner.mjs`
+- `src/platforms/batch-replay.mjs`
+- `test/platforms.mock-expansion.test.mjs`
+- `test/api.crawl-start.test.mjs`
+- `tests/fixtures/platforms/reddit/*.json`
+- `tests/fixtures/platforms/weibo/*.json`
+- `tests/fixtures/platforms/zhihu/*.json`
+- `tests/fixtures/platforms/tieba/*.json`
+- `tests/fixtures/platform_batches/snapshots/reddit_mock_basic.snapshot.json`
+- `tests/fixtures/platform_batches/snapshots/weibo_mock_basic.snapshot.json`
+- `tests/fixtures/platform_batches/snapshots/zhihu_mock_basic.snapshot.json`
+- `tests/fixtures/platform_batches/snapshots/tieba_mock_basic.snapshot.json`
+- `package.json`
+- `README.md`
+- `docs/crawler_capability_matrix.md`
+- `docs/platform_capability_matrix.md`
+- `docs/crawler_platform_model.md`
+- `docs/platform_sources.md`
+- `docs/demo_checklist.md`
+- `docs/development_plan.md`
+- `docs/implementation_backlog.md`
+- `docs/progress.md`
+- `progress.md`
+
+## Summary
+
+- Added Reddit, Weibo, Zhihu, and Tieba mock platform task flows.
+- Added mock search, detail, comments, and creator methods for each new mock platform.
+- Preserved Reddit and Weibo legacy safe public comment extraction methods.
+- Added batch save/export/replay compatibility for the new mock platforms.
+- Added synthetic fixtures and compact replay snapshots.
+- Standardized unsupported platform task API errors on `PLATFORM_TASK_NOT_SUPPORTED`.
+
+## Known limitations
+
+- Mock data is synthetic and local-only.
+- Real Reddit, Weibo, Zhihu, Tieba, and Bilibili APIs remain disabled.
+- Sentigraph integration remains paused.
+- Frontend debug dashboard was not changed in this phase; it already reads adapter metadata for platform discovery.
+- Real platform APIs, login, cookies, credentials, QR login, captcha solving, proxy rotation, stealth, anti-bot evasion, private-data scraping, live-smoke default enablement, and GitHub Actions CI remain out of scope.

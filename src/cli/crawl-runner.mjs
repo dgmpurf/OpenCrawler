@@ -10,8 +10,12 @@ import { loadSignatureStore, saveSignatureStore } from '../parser/signature-stor
 import { searchSeedByDuckduckgo } from '../search/duckduckgo.mjs';
 import { extractLinksFromText, normalizeDomain, shouldVisit } from '../utils/url.mjs';
 import { truncateText } from '../utils/text.mjs';
-import { dedupeComments } from '../utils/comments.mjs';
 import { createRunId } from '../storage/run-id.mjs';
+import { normalizeUrlForDedupe } from '../core/url-normalizer.mjs';
+import { dedupeComments, groupDuplicateArticles } from '../core/dedup.mjs';
+import { normalizeError } from '../core/error-taxonomy.mjs';
+import { createObservabilityCollector } from '../core/observability.mjs';
+import { createWarning } from '../core/warnings.mjs';
 
 const DEFAULT_USER_AGENT =
   'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/122.0.0.0 Safari/537.36';
@@ -60,6 +64,9 @@ export function normalizeCrawlArgs(raw = {}) {
         ? raw.userAgent
         : process.env.CRAWLER_USER_AGENT || DEFAULT_USER_AGENT,
     useDeepSeekFallback: raw.useDeepSeekFallback === false ? false : true,
+    useCache: raw.useCache === true || raw.use_cache === true,
+    cacheTtlSeconds: toPositiveInteger(raw.cacheTtlSeconds ?? raw.cache_ttl_seconds ?? 86400, 86400, 1),
+    dedupe: raw.dedupe === false ? false : true,
   };
 }
 
@@ -135,13 +142,15 @@ function buildBaseRecord(url, job) {
   };
 }
 
-function buildErrorRecord(url, job, errorMessage) {
+function buildErrorRecord(url, job, errorMessage, errorDetail = null, warnings = []) {
   return {
     url,
     depth: job.depth,
     from: job.from,
     fetchedAt: new Date().toISOString(),
     error: errorMessage,
+    ...(errorDetail ? { errorDetail } : {}),
+    warnings,
   };
 }
 
@@ -176,6 +185,14 @@ function getSignatureKey(rawUrl) {
   }
 }
 
+function getDedupeKey(rawUrl) {
+  try {
+    return normalizeUrlForDedupe(rawUrl);
+  } catch {
+    return String(rawUrl || '');
+  }
+}
+
 async function extractByAdapter(sourceUrl, args, catalog, touchedSkeletons, context = {}) {
   const adapter = findAdapter(sourceUrl);
   if (!adapter?.extractContent) {
@@ -197,7 +214,25 @@ async function appendComments(sourceUrl, args) {
     return null;
   }
 
-  return adapter.extractComments(sourceUrl, args, { dedupeComments: args.dedupeComments });
+  const pack = await adapter.extractComments(sourceUrl, args, { dedupeComments: args.dedupeComments });
+  if (!pack || !Array.isArray(pack.comments) || args.dedupe === false) {
+    return pack;
+  }
+  const originalCount = pack.comments.length;
+  const comments = dedupeComments(pack.comments, {
+    platform: pack.source || adapter.id,
+    postId: pack.targetId || sourceUrl,
+  });
+  return {
+    ...pack,
+    comments,
+    comments_metadata: {
+      ...(pack.comments_metadata || {}),
+      original_count: originalCount,
+      deduped_count: comments.length,
+      duplicates_removed: Math.max(0, originalCount - comments.length),
+    },
+  };
 }
 
 export async function runCrawl(rawArgs = {}, options = {}) {
@@ -206,6 +241,8 @@ export async function runCrawl(rawArgs = {}, options = {}) {
   const writeOutput = options.writeOutput !== false;
   const storage = options.storage || null;
   const signal = options.signal || null;
+  const runId = storage ? (rawArgs.runId || createRunId()) : rawArgs.runId;
+  const observability = options.observability || createObservabilityCollector();
 
   const allowedDomains = args.allowedDomains.map(normalizeDomain);
   const isUniversalMode = args.mode !== 'bilibili-comment';
@@ -216,6 +253,13 @@ export async function runCrawl(rawArgs = {}, options = {}) {
   const signatureStorePath = path.resolve(process.env.TEMPLATE_SIGNATURE_FILE ?? 'template-signatures.json');
   const signatureStore = isUniversalMode ? await loadSignatureStore(signatureStorePath) : null;
   const touchedSignatures = isUniversalMode ? new Set() : null;
+  const dedupStats = {
+    input_urls: 0,
+    unique_urls: 0,
+    duplicate_urls: 0,
+    duplicate_articles: 0,
+    duplicate_comments: 0,
+  };
 
   const startItems = [];
   if (args.query) {
@@ -238,30 +282,78 @@ export async function runCrawl(rawArgs = {}, options = {}) {
       }
     }
   }
+  dedupStats.input_urls = startItems.length;
 
   const initItems = [];
   const seenSeed = new Set();
   for (const item of startItems) {
-    if (!item?.url || seenSeed.has(item.url)) {
+    const seedKey = item?.url ? getDedupeKey(item.url) : '';
+    if (!item?.url || (args.dedupe && seenSeed.has(seedKey))) {
+      if (item?.url) {
+        dedupStats.duplicate_urls += 1;
+        const warning = createWarning('duplicate_skipped', {
+          url: item.url,
+          reason: 'duplicate_seed',
+        });
+        observability.emit({
+          type: 'url_skipped',
+          run_id: runId || '',
+          url: item.url,
+          level: 'info',
+          message: 'Duplicate seed URL skipped.',
+          metadata: {
+            warnings: [warning],
+            error: normalizeError('duplicate_url', {
+              code: 'duplicate_url',
+              url: item.url,
+              phase: 'dedup',
+            }),
+          },
+        });
+      }
       continue;
     }
     if (!shouldVisit(item.url, allowedDomains, args.includeSubdomain)) {
       continue;
     }
-    seenSeed.add(item.url);
+    seenSeed.add(args.dedupe ? seedKey : item.url);
     initItems.push({
       url: item.url,
       depth: 0,
       from: args.query ? 'search' : 'seed',
     });
+    observability.emit({
+      type: 'url_enqueued',
+      run_id: runId || '',
+      url: item.url,
+      level: 'debug',
+      message: 'Seed URL enqueued.',
+      metadata: {
+        depth: 0,
+        from: args.query ? 'search' : 'seed',
+      },
+    });
   }
+  dedupStats.unique_urls = initItems.length;
 
   const queue = [...initItems];
   const seen = new Set();
+  const queued = new Set(initItems.map((item) => (args.dedupe ? getDedupeKey(item.url) : item.url)));
   const results = [];
   const shouldScrapeContent = !isContentOnlyDisabled(args) && args.scrapeContent !== false;
   const usedAdapterIds = new Set();
   const startedAt = new Date().toISOString();
+  observability.emit({
+    type: 'crawl_started',
+    run_id: runId || '',
+    level: 'info',
+    message: 'Crawl started.',
+    metadata: {
+      max_pages: args.maxPages,
+      max_depth: args.maxDepth,
+      input_urls: startItems.length,
+    },
+  });
   let cancelled = false;
   let cancellationError = null;
   let skippedFromCancellation = 0;
@@ -270,10 +362,27 @@ export async function runCrawl(rawArgs = {}, options = {}) {
     throwIfCancelled(signal);
 
     const job = queue.shift();
-    if (seen.has(job.url)) {
+    const jobKey = args.dedupe ? getDedupeKey(job.url) : job.url;
+    if (seen.has(jobKey)) {
+      dedupStats.duplicate_urls += 1;
+      observability.emit({
+        type: 'duplicate_detected',
+        run_id: runId || '',
+        url: job.url,
+        level: 'info',
+        message: 'Duplicate URL detected.',
+        metadata: {
+          warnings: [createWarning('duplicate_skipped', { url: job.url, reason: 'already_seen' })],
+          error: normalizeError('duplicate_url', {
+            code: 'duplicate_url',
+            url: job.url,
+            phase: 'dedup',
+          }),
+        },
+      });
       continue;
     }
-    seen.add(job.url);
+    seen.add(jobKey);
     logInfo(logger, `[crawling] ${job.url}`);
 
     try {
@@ -292,29 +401,63 @@ export async function runCrawl(rawArgs = {}, options = {}) {
             signatureStorePath,
             signatureKey: signatureStore ? getSignatureKey(sourceUrl) : null,
             signal,
+            observability,
+            runId,
           },
         );
         const adapter = findAdapter(sourceUrl);
         if (adapter?.id) {
           usedAdapterIds.add(adapter.id);
+          observability.emit({
+            type: 'adapter_selected',
+            run_id: runId || '',
+            url: sourceUrl,
+            adapter_id: adapter.id,
+            level: 'info',
+            message: 'Adapter selected.',
+          });
         }
 
         if (!extracted) {
-          results.push(buildErrorRecord(sourceUrl, job, 'No adapter available for content extraction.'));
+          results.push(buildErrorRecord(
+            sourceUrl,
+            job,
+            'No adapter available for content extraction.',
+            normalizeError('adapter_not_found', {
+              code: 'adapter_not_found',
+              url: sourceUrl,
+              phase: 'adapter',
+            }),
+          ));
           continue;
         }
         if (!extracted.success) {
-          results.push(buildErrorRecord(sourceUrl, job, extracted.error || 'Content extraction failed'));
+          results.push(buildErrorRecord(
+            sourceUrl,
+            job,
+            extracted.error || 'Content extraction failed',
+            normalizeError(extracted.error || 'Content extraction failed', {
+              url: sourceUrl,
+              phase: 'extraction',
+            }),
+            extracted.warnings || [],
+          ));
           continue;
         }
 
         record = buildAdapterRecord(job.url, extracted, sourceUrl, job, args).record;
+        if (Array.isArray(extracted.warnings) && extracted.warnings.length > 0) {
+          record.warnings = extracted.warnings;
+        }
       } else {
         record = buildBaseRecord(job.url, job);
       }
 
       const commentPack = await appendComments(sourceUrl, args, { signal });
       if (commentPack) {
+        if (commentPack.comments_metadata?.duplicates_removed) {
+          dedupStats.duplicate_comments += commentPack.comments_metadata.duplicates_removed;
+        }
         record.comments = commentPack;
       }
       results.push(record);
@@ -329,13 +472,37 @@ export async function runCrawl(rawArgs = {}, options = {}) {
       if (job.depth < args.maxDepth && results.length < args.maxPages) {
         const links = extractLinksFromText(record.text || '');
         for (const link of links) {
-          if (seen.has(link)) {
+          const linkKey = args.dedupe ? getDedupeKey(link) : link;
+          if (seen.has(linkKey) || queued.has(linkKey)) {
+            dedupStats.duplicate_urls += 1;
+            observability.emit({
+              type: 'duplicate_detected',
+              run_id: runId || '',
+              url: link,
+              level: 'info',
+              message: 'Duplicate discovered URL skipped.',
+              metadata: {
+                warnings: [createWarning('duplicate_skipped', { url: link, reason: 'discovered_duplicate' })],
+              },
+            });
             continue;
           }
           if (!shouldVisit(link, allowedDomains, args.includeSubdomain)) {
             continue;
           }
+          queued.add(linkKey);
           queue.push({ url: link, depth: job.depth + 1, from: job.url });
+          observability.emit({
+            type: 'url_enqueued',
+            run_id: runId || '',
+            url: link,
+            level: 'debug',
+            message: 'Discovered URL enqueued.',
+            metadata: {
+              depth: job.depth + 1,
+              from: job.url,
+            },
+          });
         }
       }
     } catch (error) {
@@ -344,7 +511,21 @@ export async function runCrawl(rawArgs = {}, options = {}) {
         cancellationError = error;
         break;
       }
-      results.push(buildErrorRecord(job.url, job, error?.message || String(error)));
+      const normalizedError = normalizeError(error, {
+        url: job.url,
+        phase: 'crawl',
+      });
+      observability.emit({
+        type: 'adapter_failed',
+        run_id: runId || '',
+        url: job.url,
+        level: 'error',
+        message: error?.message || String(error),
+        metadata: {
+          error: normalizedError,
+        },
+      });
+      results.push(buildErrorRecord(job.url, job, error?.message || String(error), normalizedError));
     }
 
     throwIfCancelled(signal);
@@ -373,6 +554,10 @@ export async function runCrawl(rawArgs = {}, options = {}) {
   const baseFailed = results.filter((item) => item?.error).length;
   const skipped = skippedFromCancellation + results.filter((item) => item?.skipped).length;
   const total = results.length + skipped;
+  dedupStats.duplicate_articles = groupDuplicateArticles(results.filter((item) => item && !item.error && !item.skipped)).reduce(
+    (count, group) => count + Math.max(0, group.articles.length - 1),
+    0,
+  );
   const succeeded = baseSuccess;
   const failed = baseFailed;
   const summary = buildRunOutputPayload({
@@ -386,7 +571,20 @@ export async function runCrawl(rawArgs = {}, options = {}) {
     total,
   });
   const durationMs = Math.max(0, new Date(finishedAt).getTime() - new Date(startedAt).getTime());
-  const runId = storage ? (rawArgs.runId || createRunId()) : undefined;
+  observability.emit({
+    type: 'crawl_finished',
+    run_id: runId || '',
+    level: cancelled ? 'warning' : 'info',
+    message: 'Crawl finished.',
+    metadata: {
+      duration_ms: durationMs,
+      total,
+      succeeded,
+      failed,
+      skipped,
+      cancelled,
+    },
+  });
   const finalSummary = {
     ...summary,
     cancelled,
@@ -400,6 +598,11 @@ export async function runCrawl(rawArgs = {}, options = {}) {
     skipped,
     adapters: [...usedAdapterIds],
     query: args.query || '',
+    stats: {
+      ...(summary.stats || {}),
+      dedup: dedupStats,
+      observability: observability.getSummary(),
+    },
   };
 
   if (storage) {

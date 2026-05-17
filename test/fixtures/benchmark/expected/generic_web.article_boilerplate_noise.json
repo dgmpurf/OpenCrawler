@@ -1,0 +1,12 @@
+{
+  "title_required": true,
+  "text_min_chars": 120,
+  "must_contain": ["main article text", "boilerplate phrases"],
+  "must_not_contain": ["相关推荐", "广告", "Copyright"],
+  "expected_author": "Noise Desk",
+  "expected_published_at_present": true,
+  "expected_images_min": 1,
+  "expected_links_min": 1,
+  "expected_quality_min": 0.65,
+  "expected_method_one_of": ["opengraph", "selector_profile", "readability"]
+}

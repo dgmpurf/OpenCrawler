@@ -1,0 +1,30 @@
+{
+  "id": "reddit-mock-post-1",
+  "platform": "reddit",
+  "mode": "mock",
+  "source": "reddit",
+  "url": "https://www.reddit.com/r/opencrawler/comments/mock001",
+  "title": "Mock Reddit post 1: crawler task flow",
+  "text": "Synthetic Reddit public-style post 1 for safe search, detail, comments, creator, batch, and replay QA.",
+  "user": "OpenCrawler Mock Redditor",
+  "author": "OpenCrawler Mock Redditor",
+  "authorId": "reddit-mock-author-1",
+  "createdAt": "2026-05-17T01:00:00.000Z",
+  "engagement": {
+    "likes": 99,
+    "comments": 2,
+    "shares": 1
+  },
+  "metadata": {
+    "platform": "reddit",
+    "mode": "mock",
+    "mock": true,
+    "mock_selectable": true,
+    "selectable_for_real": false,
+    "real_mode_available": false,
+    "real_mode_enabled": false,
+    "official_api_planned": true,
+    "requires_credentials": false,
+    "safety_note": "Reddit is currently mock-only for platform task flows. Real official API mode is planned but not enabled."
+  }
+}

@@ -1,0 +1,10 @@
+{
+  "title": "weibo comments",
+  "text_hash": "549d16dfb8f2b7d2083e2c553938372125e79d95ef33afc9c4f806fa6141a4be",
+  "content_chars": 39,
+  "paragraph_count": 0,
+  "quality": 1,
+  "method": "comment_normalizer",
+  "warnings": [],
+  "comments_hash": "370e04b6495881413a15037a57811b156fc7c3c4f1f0e4c09becd821f4ee1a57"
+}

@@ -34,6 +34,10 @@ import {
   loadCronStatus,
   type CronState,
 } from "./controllers/cron.ts";
+import {
+  loadCrawlerDebugDashboard,
+  type CrawlerDebugState,
+} from "./controllers/crawler-debug.ts";
 import { loadDebug, type DebugState } from "./controllers/debug.ts";
 import { loadDevices, type DevicesState } from "./controllers/devices.ts";
 import {
@@ -133,6 +137,7 @@ type SettingsAppHost = SettingsHost &
   ChannelsState &
   ConfigState &
   CronState &
+  CrawlerDebugState &
   DebugState &
   DevicesState &
   DreamingState &
@@ -370,6 +375,9 @@ export async function refreshActiveTab(host: SettingsHost) {
         await loadOverview(host);
         break;
       case "crawl":
+        break;
+      case "crawlerDebug":
+        await loadCrawlerDebugDashboard(app);
         break;
       case "channels":
         await loadChannelsTab(host);

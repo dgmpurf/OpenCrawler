@@ -1,0 +1,64 @@
+{
+  "ok": true,
+  "batch_id": "batch-20260515-140000-abc123",
+  "platform": "bilibili",
+  "mode": "mock",
+  "tasks": ["search", "detail", "comments"],
+  "keyword": "AI",
+  "posts": [
+    {
+      "id": "bilibili-fixture-post-1",
+      "platform": "bilibili",
+      "url": "https://www.bilibili.com/video/BVfixture0001",
+      "title": "Fixture Bilibili mock post",
+      "text": "Synthetic mock post for replay QA.",
+      "author": "Fixture UP",
+      "published_at": "2026-05-15T14:00:00.000Z",
+      "metadata": {
+        "mode": "mock",
+        "real_mode_available": false,
+        "real_mode_enabled": false,
+        "official_api_planned": true
+      }
+    }
+  ],
+  "details": [
+    {
+      "id": "bilibili-fixture-post-1",
+      "platform": "bilibili",
+      "url": "https://www.bilibili.com/video/BVfixture0001",
+      "title": "Fixture Bilibili mock post",
+      "text": "Synthetic mock detail record for replay QA.",
+      "author": "Fixture UP",
+      "published_at": "2026-05-15T14:00:00.000Z",
+      "metadata": {
+        "mode": "mock"
+      }
+    }
+  ],
+  "comments": [
+    {
+      "id": "bilibili-fixture-comment-1",
+      "platform": "bilibili",
+      "post_id": "bilibili-fixture-post-1",
+      "url": "https://www.bilibili.com/video/BVfixture0001",
+      "user": "fixture-viewer",
+      "text": "Synthetic mock comment for replay QA.",
+      "created_at": "2026-05-15T14:00:01.000Z",
+      "likes": 3,
+      "metadata": {
+        "mode": "mock"
+      }
+    }
+  ],
+  "errors": [],
+  "metadata": {
+    "platform": "bilibili",
+    "mode": "mock",
+    "mock": true,
+    "real_mode_available": false,
+    "real_mode_enabled": false,
+    "official_api_planned": true,
+    "requires_credentials": false
+  }
+}

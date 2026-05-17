@@ -1,7 +1,7 @@
 import { TASK_COMMENTS, TASK_CREATOR, TASK_DETAIL, TASK_GENERIC_WEB, TASK_SEARCH, TASK_SITEMAP } from './task-types.mjs';
 import { isSupportedTask, normalizeTaskType } from './task-types.mjs';
 import { getPlatformAdapters } from './registry.mjs';
-import { toPlatformCommentsFromList, toPlatformPost } from './platform-records.mjs';
+import { toCreatorProfile, toPlatformCommentsFromList, toPlatformPost, toPlatformPostsFromList } from './platform-records.mjs';
 
 function isPlainObject(value) {
   return value !== null && typeof value === 'object' && !Array.isArray(value);
@@ -148,13 +148,17 @@ function resolveAdapter(platformOrUrl, taskType, adapters) {
     return null;
   }
 
-  if (isSafeAdapterId(platformOrUrl)) {
+  const isExplicitPlatform =
+    typeof platformOrUrl === 'string' && !platformOrUrl.includes('://') && isSafeAdapterId(platformOrUrl);
+
+  if (isExplicitPlatform) {
     const exact = matches.find(
       (adapter) => normalizePlatformId(adapter.id) === normalizePlatformId(platformOrUrl),
     );
     if (exact) {
       return exact;
     }
+    return null;
   }
 
   if (typeof platformOrUrl === 'string' && platformOrUrl.includes('://')) {
@@ -178,17 +182,33 @@ function normalizeRecords(adapter, taskType, result, request) {
   const url = result?.finalUrl || request.url || '';
   const postId = result?.targetId || request.id || url || 'unknown';
 
-  if (taskType === TASK_COMMENTS || taskType === TASK_SEARCH) {
-    const payload = taskType === TASK_SEARCH ? (result?.items || result?.results || []) : (result?.comments || []);
-    const records = toPlatformCommentsFromList(payload, {
+  if (taskType === TASK_SEARCH) {
+    const payload = result?.items || result?.results || [];
+    return toPlatformPostsFromList(payload, {
+      platform,
+      source: platform,
+      url,
+    });
+  }
+
+  if (taskType === TASK_COMMENTS) {
+    const payload = result?.comments || [];
+    return toPlatformCommentsFromList(payload, {
       platform,
       postId,
       url,
     });
-    return records;
   }
 
-  if (taskType === TASK_DETAIL || taskType === TASK_CREATOR || taskType === TASK_GENERIC_WEB || taskType === TASK_SITEMAP) {
+  if (taskType === TASK_CREATOR) {
+    const profile = toCreatorProfile(result?.profile || result, {
+      platform,
+      url: result?.url || request.url,
+    });
+    return profile ? [profile] : [];
+  }
+
+  if (taskType === TASK_DETAIL || taskType === TASK_GENERIC_WEB || taskType === TASK_SITEMAP) {
     const post = toPlatformPost(result, {
       platform,
       source: platform,
@@ -293,6 +313,17 @@ export async function routePlatformTask(rawInput = {}, context = {}) {
 
   if (!taskType) {
     return buildFailure(null, input.platform, 'Unsupported or missing taskType');
+  }
+
+  const explicitAdapter = input.platform
+    ? adapters.find((adapter) => normalizePlatformId(adapter.id) === normalizePlatformId(input.platform))
+    : null;
+  if (explicitAdapter && !isSupportedTask(explicitAdapter, taskType)) {
+    return buildFailure(taskType, explicitAdapter.id, `Adapter "${explicitAdapter.id}" does not support task "${taskType}"`, {
+      supportedTasks: Array.isArray(explicitAdapter.supportedTasks) ? explicitAdapter.supportedTasks : [],
+      requestedPlatform: input.platform,
+      exactAdapterUnsupported: true,
+    });
   }
 
   const adapter = resolveAdapter(platformOrUrl, taskType, adapters);

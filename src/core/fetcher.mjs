@@ -1,6 +1,7 @@
 import { readFile } from 'node:fs/promises';
 
 import { normalizeAndValidateUrl } from './security.mjs';
+import { createCrawlCache } from '../cache/crawl-cache.mjs';
 import {
   DEFAULT_REQUEST_TIMEOUT_MS,
   MAX_RETRY_DELAY_MS,
@@ -9,6 +10,8 @@ import {
   pickUserAgent,
   resolveRetryDelay,
 } from './retry.mjs';
+import { normalizeError, normalizeResultError } from './error-taxonomy.mjs';
+import { createWarning, normalizeWarnings } from './warnings.mjs';
 
 export const DEFAULT_MAX_BYTES = 2 * 1024 * 1024;
 
@@ -31,6 +34,14 @@ function emptyResult(url, error) {
     body: '',
     error,
     fetchedAt: new Date().toISOString(),
+    metadata: {
+      cache: {
+        hit: false,
+        key: '',
+        expires_at: '',
+        stored: false,
+      },
+    },
   };
 }
 
@@ -112,6 +123,7 @@ function buildFetchResult({
   headers,
   body = '',
   error = '',
+  metadata = {},
 }) {
   return {
     ok,
@@ -123,7 +135,93 @@ function buildFetchResult({
     body,
     error,
     fetchedAt: new Date().toISOString(),
+    metadata,
   };
+}
+
+function resolveCache(options = {}) {
+  if (options.cache && typeof options.cache.get === 'function') {
+    return options.cache;
+  }
+  if (options.useCache === true || options.use_cache === true) {
+    return createCrawlCache({
+      cacheDir: options.cacheDir || options.cache_dir,
+      ttlSeconds: options.cacheTtlSeconds ?? options.cache_ttl_seconds,
+      maxBodyChars: options.cacheMaxBodyChars ?? options.cache_max_body_chars,
+    });
+  }
+  return null;
+}
+
+function withCacheMetadata(result, cacheMetadata) {
+  return {
+    ...result,
+    metadata: {
+      ...(result.metadata || {}),
+      cache: cacheMetadata,
+    },
+  };
+}
+
+function emitFetchEvent(observability, type, input = {}) {
+  if (!observability || typeof observability.emit !== 'function') {
+    return null;
+  }
+  try {
+    return observability.emit({
+      type,
+      ...input,
+    });
+  } catch {
+    return null;
+  }
+}
+
+function withFetchDiagnostics(result, options = {}) {
+  const warnings = normalizeWarnings(options.warnings || []);
+  const normalizedError = result.ok
+    ? null
+    : normalizeResultError(result, {
+        url: result.url,
+        phase: 'fetch',
+        adapterId: options.adapterId,
+      });
+  const next = withCacheMetadata(result, options.cacheMetadata || {
+    hit: false,
+    key: '',
+    expires_at: '',
+    stored: false,
+  });
+
+  const output = {
+    ...next,
+    warnings,
+    metadata: {
+      ...(next.metadata || {}),
+      warnings,
+      ...(normalizedError ? { error: normalizedError } : {}),
+    },
+    ...(normalizedError ? { errorDetail: normalizedError } : {}),
+  };
+
+  if (options.eventType) {
+    emitFetchEvent(options.observability, options.eventType, {
+      run_id: options.runId || '',
+      adapter_id: options.adapterId || '',
+      url: output.url,
+      level: output.ok ? 'info' : 'error',
+      message: output.ok ? 'Fetch completed.' : 'Fetch failed.',
+      metadata: {
+        status: output.status,
+        final_url: output.finalUrl,
+        error: normalizedError,
+        warnings,
+        cache: output.metadata.cache,
+      },
+    });
+  }
+
+  return output;
 }
 
 async function fetchTextOnce(url, options) {
@@ -214,12 +312,88 @@ export async function fetchHtml(url, options = {}) {
     maxRedirects = 5,
     userAgent,
   } = options;
+  const observability = options.observability || options.observabilityCollector || null;
+  const runId = options.runId || options.run_id || '';
+  const adapterId = options.adapterId || options.adapter_id || '';
+  const fetchWarnings = [];
 
   let normalizedUrl;
   try {
     normalizedUrl = normalizeAndValidateUrl(url);
   } catch (error) {
-    return emptyResult(url, error?.message || String(error));
+    return withFetchDiagnostics(emptyResult(url, error?.message || String(error)), {
+      observability,
+      runId,
+      adapterId,
+      eventType: 'fetch_failed',
+    });
+  }
+
+  const cache = resolveCache(options);
+  let cacheKey = '';
+  if (cache) {
+    try {
+      const entry = await cache.get(normalizedUrl);
+      cacheKey = entry?.key || '';
+      if (entry) {
+        const warning = createWarning('cache_hit', {
+          url: normalizedUrl,
+          cache_key: entry.key,
+        });
+        emitFetchEvent(observability, 'cache_hit', {
+          run_id: runId,
+          adapter_id: adapterId,
+          url: normalizedUrl,
+          level: 'debug',
+          message: 'Fetch served from cache.',
+          metadata: {
+            warnings: [warning],
+            cache: {
+              hit: true,
+              key: entry.key,
+              expires_at: entry.expires_at,
+              stored: false,
+            },
+          },
+        });
+        return withFetchDiagnostics({
+          ok: true,
+          url: normalizedUrl,
+          finalUrl: entry.normalized_url || normalizedUrl,
+          status: entry.status || 200,
+          statusText: 'OK',
+          headers: entry.content_type ? { 'content-type': entry.content_type } : {},
+          body: entry.body || '',
+          error: '',
+          fetchedAt: entry.fetched_at,
+          metadata: {
+            cache: {
+              hit: true,
+              key: entry.key,
+              expires_at: entry.expires_at,
+              stored: false,
+            },
+          },
+        }, {
+          observability,
+          runId,
+          adapterId,
+          warnings: [warning],
+          cacheMetadata: {
+            hit: true,
+            key: entry.key,
+            expires_at: entry.expires_at,
+            stored: false,
+          },
+        });
+      }
+      fetchWarnings.push(createWarning('cache_miss', { url: normalizedUrl }));
+    } catch {
+      fetchWarnings.push(createWarning('cache_miss', { url: normalizedUrl }, {
+        message: 'Local cache lookup failed or missed.',
+      }));
+      cacheKey = '';
+    }
   }
 
   const mergedHeaders = {
@@ -230,6 +404,18 @@ export async function fetchHtml(url, options = {}) {
   };
 
   let lastResult = null;
+  emitFetchEvent(observability, 'fetch_started', {
+    run_id: runId,
+    adapter_id: adapterId,
+    url: normalizedUrl,
+    level: 'info',
+    message: 'Fetch started.',
+    metadata: {
+      max_bytes: maxBytes,
+      retries,
+    },
+  });
+
   for (let attempt = 0; attempt <= retries; attempt += 1) {
     try {
       lastResult = await fetchTextOnce(normalizedUrl, {
@@ -241,19 +427,156 @@ export async function fetchHtml(url, options = {}) {
       });
 
       if (!REQUEST_RETRY_STATUS.has(lastResult.status) || attempt >= retries) {
-        return lastResult;
+        if (cache && lastResult.ok) {
+          try {
+            const entry = await cache.set(normalizedUrl, {
+              url: normalizedUrl,
+              status: lastResult.status,
+              headers: lastResult.headers,
+              body: lastResult.body,
+              fetchedAt: lastResult.fetchedAt,
+            }, {
+              finalUrl: lastResult.finalUrl,
+            });
+            const cacheMetadata = {
+              hit: false,
+              key: entry?.key || cacheKey,
+              expires_at: entry?.expires_at || '',
+              stored: Boolean(entry),
+            };
+            if (cacheMetadata.stored) {
+              emitFetchEvent(observability, 'cache_stored', {
+                run_id: runId,
+                adapter_id: adapterId,
+                url: normalizedUrl,
+                level: 'debug',
+                message: 'Fetch response stored in cache.',
+                metadata: {
+                  cache: cacheMetadata,
+                },
+              });
+            }
+            return withFetchDiagnostics(lastResult, {
+              observability,
+              runId,
+              adapterId,
+              cacheMetadata,
+              warnings: fetchWarnings,
+              eventType: lastResult.ok ? 'fetch_finished' : 'fetch_failed',
+            });
+          } catch {
+            return withFetchDiagnostics(lastResult, {
+              observability,
+              runId,
+              adapterId,
+              warnings: [
+                ...fetchWarnings,
+                createWarning('cache_miss', { url: normalizedUrl }, { message: 'Local cache write failed.' }),
+              ],
+              eventType: lastResult.ok ? 'fetch_finished' : 'fetch_failed',
+              cacheMetadata: {
+              hit: false,
+              key: cacheKey,
+              expires_at: '',
+              stored: false,
+              },
+            });
+          }
+        }
+        return withFetchDiagnostics(lastResult, {
+          observability,
+          runId,
+          adapterId,
+          warnings: fetchWarnings,
+          eventType: lastResult.ok ? 'fetch_finished' : 'fetch_failed',
+          cacheMetadata: {
+          hit: false,
+          key: cacheKey,
+          expires_at: '',
+          stored: false,
+          },
+        });
       }
     } catch (error) {
       lastResult = emptyResult(normalizedUrl, error?.message || String(error));
       if (attempt >= retries) {
-        return lastResult;
+        const normalizedError = normalizeError(error, {
+          url: normalizedUrl,
+          phase: 'fetch',
+          adapterId,
+        });
+        return withFetchDiagnostics({
+          ...lastResult,
+          errorDetail: normalizedError,
+          metadata: {
+            ...(lastResult.metadata || {}),
+            error: normalizedError,
+          },
+        }, {
+          observability,
+          runId,
+          adapterId,
+          warnings: fetchWarnings,
+          eventType: 'fetch_failed',
+          cacheMetadata: {
+          hit: false,
+          key: cacheKey,
+          expires_at: '',
+          stored: false,
+          },
+        });
       }
     }
 
-    await wait(resolveRetryDelay(lastResult?.status || 0, attempt, retryDelayMs));
+    const retryAfter = parseRetryAfter(lastResult?.headers?.['retry-after']);
+    const retryAfterUsed = retryAfter != null;
+    const delayMs =
+      retryAfterUsed ? Math.min(MAX_RETRY_DELAY_MS, retryAfter) : resolveRetryDelay(lastResult?.status || 0, attempt, retryDelayMs);
+    const retryWarnings = [
+      createWarning('retry_scheduled', {
+        url: normalizedUrl,
+        status: lastResult?.status || 0,
+        attempt: attempt + 1,
+        delay_ms: delayMs,
+      }),
+    ];
+    if (retryAfterUsed) {
+      retryWarnings.push(createWarning('retry_after_respected', {
+        url: normalizedUrl,
+        status: lastResult?.status || 0,
+        delay_ms: delayMs,
+      }));
+    }
+    fetchWarnings.push(...retryWarnings);
+    emitFetchEvent(observability, 'retry_scheduled', {
+      run_id: runId,
+      adapter_id: adapterId,
+      url: normalizedUrl,
+      level: 'warning',
+      message: 'Fetch retry scheduled.',
+      metadata: {
+        status: lastResult?.status || 0,
+        attempt: attempt + 1,
+        delay_ms: delayMs,
+        warnings: retryWarnings,
+      },
+    });
+    await wait(delayMs);
   }
 
-  return lastResult || emptyResult(normalizedUrl, 'Fetch failed.');
+  return withFetchDiagnostics(lastResult || emptyResult(normalizedUrl, 'Fetch failed.'), {
+    observability,
+    runId,
+    adapterId,
+    warnings: fetchWarnings,
+    eventType: 'fetch_failed',
+    cacheMetadata: {
+    hit: false,
+    key: cacheKey,
+    expires_at: '',
+    stored: false,
+    },
+  });
 }
 
 export async function requestUniversalHtml(url, options = {}) {

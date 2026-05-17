@@ -31,6 +31,16 @@ import {
   DEFAULT_SESSIONS_FILTERS,
 } from "./app-defaults.ts";
 import type { EventLogEntry } from "./app-events.ts";
+import type {
+  CrawlerDebugAdapter,
+  CrawlerDebugCacheStatsResult,
+  CrawlerDebugExtractResult,
+  CrawlerDebugMapResult,
+  CrawlerDebugObservabilityErrors,
+  CrawlerDebugObservabilityEvents,
+  CrawlerDebugObservabilitySummary,
+  CrawlerDebugPlatformTaskResult,
+} from "./crawler-debug-api.ts";
 import { connectGateway as connectGatewayInternal } from "./app-gateway.ts";
 import {
   handleConnected,
@@ -205,6 +215,32 @@ export class OpenClawApp extends LitElement {
   @state() crawlLoading = false;
   @state() crawlError: string | null = null;
   @state() crawlResult: CrawlerStartResult | null = null;
+  @state() crawlerDebugLoading = false;
+  @state() crawlerDebugError: string | null = null;
+  @state() crawlerDebugAdapters: CrawlerDebugAdapter[] = [];
+  @state() crawlerDebugMapUrl = "https://example.com";
+  @state() crawlerDebugMapLoading = false;
+  @state() crawlerDebugMapResult: CrawlerDebugMapResult | null = null;
+  @state() crawlerDebugMapError: string | null = null;
+  @state() crawlerDebugExtractUrl = "https://example.com/article";
+  @state() crawlerDebugExtractHtml = "";
+  @state() crawlerDebugExtractLoading = false;
+  @state() crawlerDebugExtractResult: CrawlerDebugExtractResult | null = null;
+  @state() crawlerDebugExtractError: string | null = null;
+  @state() crawlerDebugCacheLoading = false;
+  @state() crawlerDebugCacheStats: CrawlerDebugCacheStatsResult | null = null;
+  @state() crawlerDebugCacheError: string | null = null;
+  @state() crawlerDebugObservabilityLoading = false;
+  @state() crawlerDebugObservabilitySummary: CrawlerDebugObservabilitySummary | null = null;
+  @state() crawlerDebugObservabilityErrors: CrawlerDebugObservabilityErrors | null = null;
+  @state() crawlerDebugObservabilityEvents: CrawlerDebugObservabilityEvents | null = null;
+  @state() crawlerDebugObservabilityError: string | null = null;
+  @state() crawlerDebugTaskPlatform = "bilibili";
+  @state() crawlerDebugTaskType = "search";
+  @state() crawlerDebugTaskInputJson = '{\n  "keyword": "AI",\n  "limit": 5\n}';
+  @state() crawlerDebugTaskLoading = false;
+  @state() crawlerDebugTaskResult: CrawlerDebugPlatformTaskResult | null = null;
+  @state() crawlerDebugTaskError: string | null = null;
 
   @state() sessionKey = this.settings.sessionKey;
   currentSessionId: string | null = null;

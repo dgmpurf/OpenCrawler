@@ -79,6 +79,15 @@ import {
   updateCronRunsFilter,
 } from "./controllers/cron.ts";
 import { startCrawlPreview } from "./controllers/crawl.ts";
+import {
+  clearCrawlerDebugCache,
+  loadCrawlerDebugDashboard,
+  refreshCrawlerDebugCacheStats,
+  refreshCrawlerDebugObservability,
+  runCrawlerDebugPlatformTask,
+  runCrawlerDebugExtractPreview,
+  runCrawlerDebugMapPreview,
+} from "./controllers/crawler-debug.ts";
 import { loadDebug, callDebugMethod } from "./controllers/debug.ts";
 import {
   approveDevicePairing,
@@ -185,6 +194,10 @@ const notifyLazyViewChanged = () => _pendingUpdate?.();
 // The shared loader renders visible fallback states instead of leaving a tab blank.
 const lazyAgents = createLazyView(() => import("./views/agents.ts"), notifyLazyViewChanged);
 const lazyChannels = createLazyView(() => import("./views/channels.ts"), notifyLazyViewChanged);
+const lazyCrawlerDebug = createLazyView(
+  () => import("./views/crawler-debug.ts"),
+  notifyLazyViewChanged,
+);
 const lazyCron = createLazyView(() => import("./views/cron.ts"), notifyLazyViewChanged);
 const lazyDebug = createLazyView(() => import("./views/debug.ts"), notifyLazyViewChanged);
 const lazyInstances = createLazyView(() => import("./views/instances.ts"), notifyLazyViewChanged);
@@ -1732,6 +1745,51 @@ export function renderApp(state: AppViewState) {
               },
               onStart: () => void startCrawlPreview(state),
             })
+          : nothing}
+        ${state.tab === "crawlerDebug"
+          ? renderLazyView(lazyCrawlerDebug, (m) =>
+              m.renderCrawlerDebug({
+                loading: state.crawlerDebugLoading,
+                error: state.crawlerDebugError,
+                adapters: state.crawlerDebugAdapters,
+                mapUrl: state.crawlerDebugMapUrl,
+                mapLoading: state.crawlerDebugMapLoading,
+                mapResult: state.crawlerDebugMapResult,
+                mapError: state.crawlerDebugMapError,
+                extractUrl: state.crawlerDebugExtractUrl,
+                extractHtml: state.crawlerDebugExtractHtml,
+                extractLoading: state.crawlerDebugExtractLoading,
+                extractResult: state.crawlerDebugExtractResult,
+                extractError: state.crawlerDebugExtractError,
+                cacheLoading: state.crawlerDebugCacheLoading,
+                cacheStats: state.crawlerDebugCacheStats,
+                cacheError: state.crawlerDebugCacheError,
+                observabilityLoading: state.crawlerDebugObservabilityLoading,
+                observabilitySummary: state.crawlerDebugObservabilitySummary,
+                observabilityErrors: state.crawlerDebugObservabilityErrors,
+                observabilityEvents: state.crawlerDebugObservabilityEvents,
+                observabilityError: state.crawlerDebugObservabilityError,
+                taskPlatform: state.crawlerDebugTaskPlatform,
+                taskType: state.crawlerDebugTaskType,
+                taskInputJson: state.crawlerDebugTaskInputJson,
+                taskLoading: state.crawlerDebugTaskLoading,
+                taskResult: state.crawlerDebugTaskResult,
+                taskError: state.crawlerDebugTaskError,
+                onRefreshAll: () => void loadCrawlerDebugDashboard(state),
+                onMapUrlChange: (next) => (state.crawlerDebugMapUrl = next),
+                onRunMap: () => void runCrawlerDebugMapPreview(state),
+                onExtractUrlChange: (next) => (state.crawlerDebugExtractUrl = next),
+                onExtractHtmlChange: (next) => (state.crawlerDebugExtractHtml = next),
+                onRunExtract: () => void runCrawlerDebugExtractPreview(state),
+                onRefreshCache: () => void refreshCrawlerDebugCacheStats(state),
+                onClearCache: () => void clearCrawlerDebugCache(state),
+                onRefreshObservability: () => void refreshCrawlerDebugObservability(state),
+                onTaskPlatformChange: (next) => (state.crawlerDebugTaskPlatform = next),
+                onTaskTypeChange: (next) => (state.crawlerDebugTaskType = next),
+                onTaskInputJsonChange: (next) => (state.crawlerDebugTaskInputJson = next),
+                onRunTask: () => void runCrawlerDebugPlatformTask(state),
+              }),
+            )
           : nothing}
         ${state.tab === "channels"
           ? renderLazyView(lazyChannels, (m) =>

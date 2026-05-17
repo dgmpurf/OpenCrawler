@@ -17,8 +17,18 @@ import { authorizeRequest } from './auth.mjs';
 import { getAdapters } from '../adapters/registry.mjs';
 import {
   normalizeCrawlRequest,
+  normalizeExtractPreviewRequest,
+  normalizeMapRequest,
+  normalizePlatformBatchRequest,
+  normalizePlatformTaskRequest,
+  normalizeDiscoverAndStartRequest,
   parseJsonBody,
   validateCrawlRequest,
+  validateDiscoverAndStartRequest,
+  validateExtractPreviewRequest,
+  validateMapRequest,
+  validatePlatformBatchRequest,
+  validatePlatformTaskRequest,
   validateCrawlStartRequest,
 } from './request-validation.mjs';
 import { createBilibiliMockCrawlResult } from './bilibili-mock.mjs';
@@ -29,6 +39,19 @@ import { isTerminalJobStatus } from '../jobs/job-status.mjs';
 import { defaultTools } from '../tools/default-tools.mjs';
 import { invokeToolDefinition, validateToolManifest } from '../tools/registry.mjs';
 import { createAgentRuntime } from '../agent/agent-runtime.mjs';
+import { fetchHtml } from '../core/fetcher.mjs';
+import { discoverMapPage } from '../discovery/site-map.mjs';
+import { buildCrawlSeedsFromDiscovery } from '../discovery/seed-builder.mjs';
+import { previewExtractArticle } from '../parser/content-extractor-v2.mjs';
+import { loadDefaultProfile } from '../parser/profile-loader.mjs';
+import { createCrawlCache } from '../cache/crawl-cache.mjs';
+import { createObservabilityCollector } from '../core/observability.mjs';
+import { routePlatformTask } from '../adapters/task-router.mjs';
+import { runPlatformBatch } from '../platforms/batch-runner.mjs';
+import { createPlatformBatchStore } from '../platforms/batch-store.mjs';
+import { exportBatchResult } from '../platforms/batch-exporter.mjs';
+import { isValidPlatformBatchId } from '../platforms/batch-id.mjs';
+import { replayPlatformBatch } from '../platforms/batch-replay.mjs';
 
 const DEFAULT_MAX_REQUEST_BYTES = 1024 * 1024;
 
@@ -45,6 +68,22 @@ function parseApiBoolean(value, fallback = false) {
     return fallback;
   }
   return ['1', 'true', 'yes', 'on'].includes(value.trim().toLowerCase());
+}
+
+function buildMapBodyFromQuery(requestUrl) {
+  return {
+    url: requestUrl.searchParams.get('url') || '',
+    max_urls: requestUrl.searchParams.get('max_urls') || requestUrl.searchParams.get('maxUrls'),
+    include_external:
+      requestUrl.searchParams.get('include_external') || requestUrl.searchParams.get('includeExternal'),
+    include_feeds: requestUrl.searchParams.get('include_feeds') || requestUrl.searchParams.get('includeFeeds'),
+    include_sitemaps:
+      requestUrl.searchParams.get('include_sitemaps') || requestUrl.searchParams.get('includeSitemaps'),
+    use_cache: requestUrl.searchParams.get('use_cache') || requestUrl.searchParams.get('useCache'),
+    cache_ttl_seconds:
+      requestUrl.searchParams.get('cache_ttl_seconds') || requestUrl.searchParams.get('cacheTtlSeconds'),
+    dedupe: requestUrl.searchParams.get('dedupe'),
+  };
 }
 
 async function readPackageVersion() {
@@ -178,6 +217,90 @@ function toResultError(error) {
   return badRequest(error?.message || 'Invalid request.');
 }
 
+function collectWarningsFromItem(item = {}) {
+  const warnings = [];
+  if (Array.isArray(item.warnings)) {
+    warnings.push(...item.warnings);
+  }
+  if (Array.isArray(item.metadata?.warnings)) {
+    warnings.push(...item.metadata.warnings);
+  }
+  if (Array.isArray(item.comments?.warnings)) {
+    warnings.push(...item.comments.warnings);
+  }
+  return warnings.filter(Boolean);
+}
+
+function buildDebugRecommendations({ summary = {}, errors = [], warnings = [], failedItems = [] }) {
+  const recommendations = [];
+  const byError = summary.by_error_code || {};
+  const byWarning = summary.by_warning_code || {};
+  if ((byError.rate_limited || 0) > 0 || errors.some((error) => error.code === 'rate_limited')) {
+    recommendations.push('Increase per-host delay or lower crawl concurrency for this target.');
+  }
+  if ((byWarning.low_quality_extraction || 0) > 0 || warnings.some((warning) => warning.code === 'low_quality_extraction')) {
+    recommendations.push('Review selector profiles or try optional browser rendering for public JavaScript-heavy pages.');
+  }
+  if ((byError.duplicate_url || 0) > 0 || (byWarning.duplicate_skipped || 0) > 0) {
+    recommendations.push('Tighten discovery filters when many duplicate URLs are being skipped.');
+  }
+  if ((byError.robots_disallowed || 0) > 0) {
+    recommendations.push('Reduce target scope or choose URLs allowed by robots policy.');
+  }
+  if (failedItems.length > 0 && recommendations.length === 0) {
+    recommendations.push('Inspect failed item error codes and retry only safe public URLs.');
+  }
+  return recommendations;
+}
+
+function buildRunDebugReport(runId, record = {}) {
+  const result = record.result || {};
+  const items = Array.isArray(record.items) ? record.items : Array.isArray(result.items) ? result.items : [];
+  const events = Array.isArray(record.events) ? record.events : [];
+  const failedItems = items.filter((item) => item?.error || item?.errorDetail).slice(0, 20);
+  const errors = [
+    ...(Array.isArray(record.errors) ? record.errors : []),
+    ...items.map((item) => item?.errorDetail || item?.metadata?.error).filter(Boolean),
+    ...events.map((event) => event?.metadata?.error).filter(Boolean),
+  ].slice(0, 100);
+  const warnings = [
+    ...items.flatMap(collectWarningsFromItem),
+    ...events.flatMap((event) => (Array.isArray(event?.metadata?.warnings) ? event.metadata.warnings : [])),
+  ].slice(0, 100);
+  const summary = result.stats?.observability || {
+    events_total: events.length,
+    errors_total: errors.length,
+    warnings_total: warnings.length,
+    by_error_code: errors.reduce((out, error) => {
+      if (error?.code) {
+        out[error.code] = (out[error.code] || 0) + 1;
+      }
+      return out;
+    }, {}),
+    by_warning_code: warnings.reduce((out, warning) => {
+      if (warning?.code) {
+        out[warning.code] = (out[warning.code] || 0) + 1;
+      }
+      return out;
+    }, {}),
+  };
+
+  return {
+    ok: true,
+    run_id: runId,
+    summary,
+    errors,
+    warnings,
+    failed_items: failedItems,
+    recommendations: buildDebugRecommendations({
+      summary,
+      errors,
+      warnings,
+      failedItems,
+    }),
+  };
+}
+
 function stripTrailingSlash(value) {
   if (!value || value === '/') {
     return value;
@@ -190,6 +313,43 @@ function getAdaptersSnapshot(adapters) {
   return source
     .map(normalizeAdapterRecord)
     .filter((entry) => entry && entry.id && entry.name);
+}
+
+function buildPlatformTaskMetadata(adapterRecord, taskResult, mode) {
+  return {
+    mock: mode === 'mock',
+    mode,
+    real_mode_available: Boolean(adapterRecord?.real_mode_available),
+    real_mode_enabled: Boolean(adapterRecord?.real_mode_enabled),
+    official_api_planned: Boolean(adapterRecord?.official_api_planned),
+    requires_credentials: Boolean(adapterRecord?.requires_credentials),
+    selectable_for_real: Boolean(adapterRecord?.selectable_for_real),
+    ...(taskResult?.metadata || {}),
+  };
+}
+
+function platformTaskErrorFromResult(taskResult) {
+  const message = taskResult?.error || 'Platform task failed.';
+  const metadata = taskResult?.metadata || {};
+  if (String(message).includes('does not support task')) {
+    return {
+      status: 400,
+      code: 'PLATFORM_TASK_NOT_SUPPORTED',
+      message,
+    };
+  }
+  if (metadata.requestedPlatform) {
+    return {
+      status: 404,
+      code: 'PLATFORM_NOT_FOUND',
+      message: `Platform not found or task not available: ${metadata.requestedPlatform}`,
+    };
+  }
+  return {
+    status: 400,
+    code: 'PLATFORM_TASK_NOT_SUPPORTED',
+    message,
+  };
 }
 
 function mapCrawlRequest(normalized, preview = false) {
@@ -237,6 +397,16 @@ function writeToolErrorResponse(response, status, code, message) {
   }, status);
 }
 
+function writeCodeErrorResponse(response, status, code, message) {
+  return writeJsonResponse(response, {
+    ok: false,
+    error: {
+      code,
+      message,
+    },
+  }, status);
+}
+
 export async function createApiServer(options = {}) {
   const port = parseApiInt(options.port, parseApiInt(process.env.OPENCRAWLER_API_PORT, 8787));
   const host = options.host || process.env.OPENCRAWLER_API_HOST || '127.0.0.1';
@@ -252,8 +422,18 @@ export async function createApiServer(options = {}) {
   const jobRunner = options.jobRunner || null;
   const logger = options.logger || console;
   const tools = getToolsSnapshot(options.tools);
+  const discoveryFetcher = typeof options.discoveryFetcher === 'function' ? options.discoveryFetcher : null;
   const configuredStorage = options.storage || null;
+  const cacheDir = options.cacheDir || process.env.OPENCRAWLER_CACHE_DIR || '.opencrawler_cache';
+  const platformBatchExportDir = options.platformBatchExportDir || process.env.OPENCRAWLER_EXPORT_DIR || 'exports';
+  const observability = options.observability || createObservabilityCollector();
   const resolveStore = () => configuredStorage || createLocalStore({ dataDir });
+  const resolvePlatformBatchStore = () => options.platformBatchStore || createPlatformBatchStore({ dataDir });
+  const resolveCache = (cacheOptions = {}) => createCrawlCache({
+    cacheDir,
+    ttlSeconds: cacheOptions.cacheTtlSeconds || cacheOptions.cache_ttl_seconds,
+    enabled: cacheOptions.enabled !== false,
+  });
   const toolRegistry = {
     getTools: () => tools,
     getTool: (name) => tools.find((tool) => tool.manifest.name === name) || null,
@@ -305,6 +485,21 @@ export async function createApiServer(options = {}) {
     }
     try {
       return decodeURIComponent(idPart);
+    } catch {
+      return '';
+    }
+  }
+
+  function toRunDebugReportRoute(pathName) {
+    if (!pathName.startsWith('/api/v1/runs/')) {
+      return null;
+    }
+    const parts = pathName.slice('/api/v1/runs/'.length).split('/').filter(Boolean);
+    if (parts.length !== 2 || parts[1] !== 'debug-report') {
+      return null;
+    }
+    try {
+      return decodeURIComponent(parts[0]);
     } catch {
       return '';
     }
@@ -385,6 +580,30 @@ export async function createApiServer(options = {}) {
     }
   }
 
+  function toPlatformBatchRoute(pathName) {
+    if (pathName === '/api/v1/platforms/batches') {
+      return { collection: true, id: null, action: '' };
+    }
+    if (!pathName.startsWith('/api/v1/platforms/batches/')) {
+      return null;
+    }
+    const rest = pathName.slice('/api/v1/platforms/batches/'.length);
+    const parts = rest.split('/').filter(Boolean);
+    try {
+      return {
+        collection: false,
+        id: parts.length > 0 ? decodeURIComponent(parts[0]) : '',
+        action: parts[1] || '',
+      };
+    } catch {
+      return {
+        collection: false,
+        id: '',
+        action: parts[1] || '',
+      };
+    }
+  }
+
   function toAgentSessionRoute(pathName) {
     if (!pathName.startsWith('/api/v1/agent/sessions/')) {
       return null;
@@ -404,9 +623,11 @@ export async function createApiServer(options = {}) {
     const url = new URL(request.url || '/', `http://${host}:${port}`);
     const pathName = stripTrailingSlash(url.pathname || '/');
     const runId = toRunIdRunPath(pathName);
+    const debugRunId = toRunDebugReportRoute(pathName);
     const jobRoute = toJobRoute(pathName);
     const toolRoute = toToolRoute(pathName);
     const adapterRoute = toAdapterRoute(pathName);
+    const platformBatchRoute = toPlatformBatchRoute(pathName);
     const agentSessionId = toAgentSessionRoute(pathName);
 
     if (pathName === '/health') {
@@ -429,6 +650,526 @@ export async function createApiServer(options = {}) {
         ok: true,
         adapters: getAdapterList(),
       });
+    }
+
+    if (pathName === '/api/v1/cache/stats' || pathName === '/api/v1/cache/clear') {
+      const auth = authorizeRequest(request, {
+        requireApiKey,
+        apiKey,
+      });
+      if (!auth.ok) {
+        return writeErrorResponse(response, unauthorized(auth.error));
+      }
+
+      const cache = resolveCache();
+      if (pathName === '/api/v1/cache/stats') {
+        if (request.method !== 'GET') {
+          return writeErrorResponse(response, methodNotAllowed(`Method ${request.method} is not supported for ${pathName}.`));
+        }
+        return writeJsonResponse(response, {
+          ok: true,
+          stats: await cache.getStats(),
+        });
+      }
+
+      if (request.method !== 'POST') {
+        return writeErrorResponse(response, methodNotAllowed(`Method ${request.method} is not supported for ${pathName}.`));
+      }
+      return writeJsonResponse(response, {
+        ok: true,
+        cleared: await cache.clear(),
+      });
+    }
+
+    if (
+      pathName === '/api/v1/observability/summary' ||
+      pathName === '/api/v1/observability/errors' ||
+      pathName === '/api/v1/observability/events'
+    ) {
+      const auth = authorizeRequest(request, {
+        requireApiKey,
+        apiKey,
+      });
+      if (!auth.ok) {
+        return writeErrorResponse(response, unauthorized(auth.error));
+      }
+      if (request.method !== 'GET') {
+        return writeErrorResponse(response, methodNotAllowed(`Method ${request.method} is not supported for ${pathName}.`));
+      }
+      if (pathName === '/api/v1/observability/summary') {
+        return writeJsonResponse(response, {
+          ok: true,
+          summary: observability.getSummary(),
+        });
+      }
+      if (pathName === '/api/v1/observability/errors') {
+        return writeJsonResponse(response, {
+          ok: true,
+          errors: observability.getErrors(),
+        });
+      }
+      return writeJsonResponse(response, {
+        ok: true,
+        events: observability.getEvents({
+          run_id: url.searchParams.get('run_id') || '',
+          level: url.searchParams.get('level') || '',
+          type: url.searchParams.get('type') || '',
+          limit: parseApiInt(url.searchParams.get('limit'), 100),
+        }),
+      });
+    }
+
+    if (pathName === '/api/v1/map') {
+      if (request.method !== 'GET' && request.method !== 'POST') {
+        return writeErrorResponse(response, methodNotAllowed(`Method ${request.method} is not supported for /api/v1/map.`));
+      }
+
+      const auth = authorizeRequest(request, {
+        requireApiKey,
+        apiKey,
+      });
+      if (!auth.ok) {
+        return writeErrorResponse(response, unauthorized(auth.error));
+      }
+
+      let body = {};
+      if (request.method === 'GET') {
+        body = buildMapBodyFromQuery(url);
+      } else {
+        const parsedBody = await parseJsonBody(request, maxRequestBytes);
+        if (!parsedBody.ok) {
+          return writeErrorResponse(response, toResultError(parsedBody));
+        }
+        body = parsedBody.value;
+      }
+
+      const checked = validateMapRequest(body);
+      if (!checked.ok) {
+        return writeErrorResponse(response, badRequest(checked.error));
+      }
+      const normalized = normalizeMapRequest(checked.value);
+      const mapFetcher = discoveryFetcher || ((resourceUrl, fetchOptions = {}) => fetchHtml(resourceUrl, {
+        ...fetchOptions,
+        useCache: normalized.use_cache,
+        cacheTtlSeconds: normalized.cache_ttl_seconds,
+        cacheDir,
+        observability,
+      }));
+      const mapResult = await discoverMapPage(normalized.url, {
+        maxUrls: normalized.max_urls,
+        includeExternal: normalized.include_external,
+        includeFeeds: normalized.include_feeds,
+        includeSitemaps: normalized.include_sitemaps,
+        fetcher: mapFetcher,
+      });
+
+      return writeJsonResponse(response, {
+        ok: true,
+        final_url: mapResult.finalUrl,
+        ...mapResult,
+      });
+    }
+
+    if (pathName === '/api/v1/extract/preview') {
+      if (request.method !== 'POST') {
+        return writeErrorResponse(response, methodNotAllowed(`Method ${request.method} is not supported for /api/v1/extract/preview.`));
+      }
+
+      const auth = authorizeRequest(request, {
+        requireApiKey,
+        apiKey,
+      });
+      if (!auth.ok) {
+        return writeErrorResponse(response, unauthorized(auth.error));
+      }
+
+      const parsedBody = await parseJsonBody(request, maxRequestBytes);
+      if (!parsedBody.ok) {
+        return writeErrorResponse(response, toResultError(parsedBody));
+      }
+      const checked = validateExtractPreviewRequest(parsedBody.value);
+      if (!checked.ok) {
+        return writeErrorResponse(response, badRequest(checked.error));
+      }
+
+      const normalized = normalizeExtractPreviewRequest(checked.value);
+      const profile = normalized.profile === 'generic' ? await loadDefaultProfile() : await loadDefaultProfile();
+      const result = await previewExtractArticle(normalized, {
+        profile,
+        fetcher: discoveryFetcher || ((resourceUrl, fetchOptions = {}) => fetchHtml(resourceUrl, {
+          ...fetchOptions,
+          useCache: normalized.use_cache,
+          cacheTtlSeconds: normalized.cache_ttl_seconds,
+          cacheDir,
+          observability,
+        })),
+      });
+      if (!result.ok) {
+        return writeErrorResponse(response, badRequest(result.error || 'Extraction preview failed.'));
+      }
+      return writeJsonResponse(response, {
+        ok: true,
+        article: result.article,
+        extraction: result.article.extraction,
+      });
+    }
+
+    if (pathName === '/api/v1/crawl/discover-and-start') {
+      if (request.method !== 'POST') {
+        return writeErrorResponse(
+          response,
+          methodNotAllowed(`Method ${request.method} is not supported for /api/v1/crawl/discover-and-start.`),
+        );
+      }
+
+      const auth = authorizeRequest(request, {
+        requireApiKey,
+        apiKey,
+      });
+      if (!auth.ok) {
+        return writeErrorResponse(response, unauthorized(auth.error));
+      }
+
+      const parsedBody = await parseJsonBody(request, maxRequestBytes);
+      if (!parsedBody.ok) {
+        return writeErrorResponse(response, toResultError(parsedBody));
+      }
+
+      const checked = validateDiscoverAndStartRequest(parsedBody.value);
+      if (!checked.ok) {
+        return writeErrorResponse(response, badRequest(checked.error));
+      }
+
+      const normalized = normalizeDiscoverAndStartRequest(parsedBody.value);
+      if (normalized.start_crawl && !runner) {
+        return writeErrorResponse(response, internalError('Crawler runner is not configured.'));
+      }
+
+      const mapFetcher = discoveryFetcher || ((resourceUrl, fetchOptions = {}) => fetchHtml(resourceUrl, {
+        ...fetchOptions,
+        useCache: normalized.use_cache,
+        cacheTtlSeconds: normalized.cache_ttl_seconds,
+        cacheDir,
+        observability,
+      }));
+      const mapResult = await discoverMapPage(normalized.url, {
+        maxUrls: normalized.max_discovered_urls,
+        includeExternal: normalized.include_external,
+        includeFeeds: normalized.include_feeds,
+        includeSitemaps: normalized.include_sitemaps,
+        sameDomainOnly: normalized.same_domain_only,
+        fetcher: mapFetcher,
+      });
+
+      const seeds = buildCrawlSeedsFromDiscovery(mapResult, {
+        include_types: normalized.include_types,
+        exclude_types: normalized.exclude_types,
+        include_external: normalized.include_external,
+        same_domain_only: normalized.same_domain_only,
+        max_discovered_urls: normalized.max_discovered_urls,
+        max_crawl_urls: normalized.max_crawl_urls,
+        base_url: mapResult.finalUrl,
+        dedupe: normalized.dedupe,
+      });
+
+      if (!normalized.start_crawl) {
+        return writeJsonResponse(response, {
+          ok: true,
+          discovery: mapResult,
+          seeds,
+        });
+      }
+
+      let crawlResult;
+      try {
+        crawlResult = await runner(
+          {
+            urls: seeds.map((seed) => seed.url),
+            maxPages: normalized.max_crawl_urls,
+            maxDepth: 0,
+            scrapeContent: true,
+            grabComments: false,
+            useRobots: false,
+            useTemplateRepair: false,
+            includeSubdomain: false,
+            allowedDomains: normalized.same_domain_only ? [new URL(mapResult.finalUrl).hostname] : [],
+            mode: 'default',
+            platforms: normalized.platforms,
+            useCache: normalized.use_cache,
+            cacheTtlSeconds: normalized.cache_ttl_seconds,
+            dedupe: normalized.dedupe,
+            observability,
+          },
+          {
+            logger,
+            writeOutput: false,
+            storage: resolveStore(),
+            observability,
+          },
+        );
+      } catch (error) {
+        logger?.error?.(`discover-and-start failed: ${error?.message || error}`);
+        return writeErrorResponse(response, internalError(error?.message || 'Crawl request failed.'));
+      }
+
+      return writeJsonResponse(response, {
+        ok: true,
+        discovery: mapResult,
+        seeds,
+        crawl: {
+          started: true,
+          run_id: crawlResult?.runId || null,
+          items: Array.isArray(crawlResult?.items) ? crawlResult.items : [],
+        },
+      });
+    }
+
+    if (pathName === '/api/v1/platforms/task') {
+      if (request.method !== 'POST') {
+        return writeErrorResponse(response, methodNotAllowed(`Method ${request.method} is not supported for ${pathName}.`));
+      }
+
+      const auth = authorizeRequest(request, {
+        requireApiKey,
+        apiKey,
+      });
+      if (!auth.ok) {
+        return writeErrorResponse(response, unauthorized(auth.error));
+      }
+
+      const parsedBody = await parseJsonBody(request, maxRequestBytes);
+      if (!parsedBody.ok) {
+        return writeErrorResponse(response, toResultError(parsedBody));
+      }
+      const checked = validatePlatformTaskRequest(parsedBody.value);
+      if (!checked.ok) {
+        return writeErrorResponse(response, badRequest(checked.error));
+      }
+
+      const normalized = normalizePlatformTaskRequest(checked.value);
+      const taskInput = {
+        ...normalized.input,
+        platform: normalized.platform,
+        taskType: normalized.task_type,
+      };
+      const taskResult = await routePlatformTask(taskInput, {
+        adapters: Array.isArray(adapters) ? adapters : undefined,
+        mode: normalized.mode,
+        metadata: {
+          mode: normalized.mode,
+        },
+      });
+
+      if (!taskResult.ok) {
+        const error = platformTaskErrorFromResult(taskResult);
+        return writeJsonResponse(response, {
+          ok: false,
+          error: {
+            code: error.code,
+            message: error.message,
+          },
+        }, error.status);
+      }
+
+      const adapterRecord = getAdapterList().find((entry) => entry.id === taskResult.adapterId);
+      return writeJsonResponse(response, {
+        ok: true,
+        platform: taskResult.platform,
+        task_type: taskResult.taskType,
+        mode: normalized.mode,
+        records: taskResult.records,
+        cursor: taskResult.cursor,
+        metadata: buildPlatformTaskMetadata(adapterRecord, taskResult, normalized.mode),
+      });
+    }
+
+    if (pathName === '/api/v1/platforms/batch') {
+      if (request.method !== 'POST') {
+        return writeErrorResponse(response, methodNotAllowed(`Method ${request.method} is not supported for ${pathName}.`));
+      }
+
+      const auth = authorizeRequest(request, {
+        requireApiKey,
+        apiKey,
+      });
+      if (!auth.ok) {
+        return writeErrorResponse(response, unauthorized(auth.error));
+      }
+
+      const parsedBody = await parseJsonBody(request, maxRequestBytes);
+      if (!parsedBody.ok) {
+        return writeErrorResponse(response, toResultError(parsedBody));
+      }
+      const checked = validatePlatformBatchRequest(parsedBody.value);
+      if (!checked.ok) {
+        return writeErrorResponse(response, badRequest(checked.error));
+      }
+
+      const normalized = normalizePlatformBatchRequest(checked.value);
+      const result = await runPlatformBatch(
+        {
+          ...normalized.input,
+          ...normalized,
+          dataDir,
+        },
+        {
+          adapters: Array.isArray(adapters) ? adapters : undefined,
+          batchStore: normalized.save ? resolvePlatformBatchStore() : null,
+          dataDir,
+        },
+      );
+
+      if (!result.ok) {
+        const code = result.error?.code || 'PLATFORM_BATCH_FAILED';
+        const status = code === 'PLATFORM_NOT_FOUND' ? 404 : 400;
+        return writeCodeErrorResponse(response, status, code, result.error?.message || 'Platform batch failed.');
+      }
+
+      return writeJsonResponse(response, {
+        ok: true,
+        result,
+      });
+    }
+
+    if (platformBatchRoute) {
+      const auth = authorizeRequest(request, {
+        requireApiKey,
+        apiKey,
+      });
+      if (!auth.ok) {
+        return writeErrorResponse(response, unauthorized(auth.error));
+      }
+
+      const store = resolvePlatformBatchStore();
+      if (platformBatchRoute.collection) {
+        if (request.method !== 'GET') {
+          return writeErrorResponse(response, methodNotAllowed(`Method ${request.method} is not supported for ${pathName}.`));
+        }
+        return writeJsonResponse(response, {
+          ok: true,
+          batches: await store.listBatchResults(),
+        });
+      }
+
+      if (!isValidPlatformBatchId(platformBatchRoute.id)) {
+        return writeCodeErrorResponse(response, 400, 'INVALID_BATCH_ID', 'Invalid batch_id.');
+      }
+
+      if (platformBatchRoute.action === 'replay') {
+        if (request.method !== 'POST') {
+          return writeErrorResponse(response, methodNotAllowed(`Method ${request.method} is not supported for ${pathName}.`));
+        }
+        const parsedBody = await parseJsonBody(request, maxRequestBytes);
+        if (!parsedBody.ok) {
+          return writeErrorResponse(response, toResultError(parsedBody));
+        }
+        try {
+          const replay = await replayPlatformBatch(
+            platformBatchRoute.id,
+            {
+              snapshot: typeof parsedBody.value?.snapshot === 'string' ? parsedBody.value.snapshot : '',
+              strict: parsedBody.value?.strict === true,
+            },
+            {
+              store,
+              snapshotDir: options.platformBatchSnapshotDir,
+            },
+          );
+          return writeJsonResponse(response, {
+            ok: true,
+            replay,
+          });
+        } catch (error) {
+          if (error?.code === 'BATCH_NOT_FOUND') {
+            return writeCodeErrorResponse(response, 404, 'BATCH_NOT_FOUND', error.message);
+          }
+          if (error?.code === 'SNAPSHOT_NOT_FOUND') {
+            return writeCodeErrorResponse(response, 404, 'SNAPSHOT_NOT_FOUND', error.message);
+          }
+          throw error;
+        }
+      }
+
+      if (platformBatchRoute.action === 'qa-report') {
+        if (request.method !== 'GET') {
+          return writeErrorResponse(response, methodNotAllowed(`Method ${request.method} is not supported for ${pathName}.`));
+        }
+        try {
+          const replay = await replayPlatformBatch(platformBatchRoute.id, {}, { store });
+          return writeJsonResponse(response, {
+            ok: true,
+            replay,
+          });
+        } catch (error) {
+          if (error?.code === 'BATCH_NOT_FOUND') {
+            return writeCodeErrorResponse(response, 404, 'BATCH_NOT_FOUND', error.message);
+          }
+          throw error;
+        }
+      }
+
+      if (platformBatchRoute.action === 'export') {
+        if (request.method !== 'POST') {
+          return writeErrorResponse(response, methodNotAllowed(`Method ${request.method} is not supported for ${pathName}.`));
+        }
+        const parsedBody = await parseJsonBody(request, maxRequestBytes);
+        if (!parsedBody.ok) {
+          return writeErrorResponse(response, toResultError(parsedBody));
+        }
+        const body = parsedBody.value || {};
+        if (body.format !== undefined && body.format !== 'jsonl') {
+          return writeCodeErrorResponse(response, 400, 'INVALID_REQUEST', 'Only jsonl platform batch export is supported.');
+        }
+        const batch = await store.getBatchResult(platformBatchRoute.id);
+        if (!batch) {
+          return writeCodeErrorResponse(response, 404, 'BATCH_NOT_FOUND', `Batch not found: ${platformBatchRoute.id}`);
+        }
+        try {
+          const exported = await exportBatchResult(batch, {
+            outputDir: platformBatchExportDir,
+            include_posts: body.include_posts,
+            include_details: body.include_details,
+            include_comments: body.include_comments,
+            overwrite: body.overwrite === true,
+          });
+          return writeJsonResponse(response, {
+            ok: true,
+            export: exported,
+          });
+        } catch (error) {
+          if (error?.code === 'EXPORT_EXISTS') {
+            return writeCodeErrorResponse(response, 409, 'EXPORT_EXISTS', error.message);
+          }
+          if (error?.code === 'INVALID_BATCH_ID' || error?.message === 'INVALID_BATCH_ID') {
+            return writeCodeErrorResponse(response, 400, 'INVALID_BATCH_ID', 'Invalid batch_id.');
+          }
+          throw error;
+        }
+      }
+
+      if (platformBatchRoute.action) {
+        return writeErrorResponse(response, notFound(`No route matches ${pathName}.`));
+      }
+
+      if (request.method === 'GET') {
+        const batch = await store.getBatchResult(platformBatchRoute.id);
+        if (!batch) {
+          return writeCodeErrorResponse(response, 404, 'BATCH_NOT_FOUND', `Batch not found: ${platformBatchRoute.id}`);
+        }
+        return writeJsonResponse(response, {
+          ok: true,
+          batch,
+        });
+      }
+
+      if (request.method === 'DELETE') {
+        return writeJsonResponse(response, {
+          ok: true,
+          deleted: await store.deleteBatchResult(platformBatchRoute.id),
+        });
+      }
+
+      return writeErrorResponse(response, methodNotAllowed(`Method ${request.method} is not supported for ${pathName}.`));
     }
 
     if (adapterRoute) {
@@ -709,6 +1450,27 @@ export async function createApiServer(options = {}) {
       });
     }
 
+    if (debugRunId) {
+      const auth = authorizeRequest(request, {
+        requireApiKey,
+        apiKey,
+      });
+      if (!auth.ok) {
+        return writeErrorResponse(response, unauthorized(auth.error));
+      }
+      if (request.method !== 'GET') {
+        return writeErrorResponse(response, methodNotAllowed(`Method ${request.method} is not supported for ${pathName}.`));
+      }
+      if (!isValidRunId(debugRunId)) {
+        return writeErrorResponse(response, badRequest('Invalid runId.'));
+      }
+      const record = await resolveStore().getRun(debugRunId);
+      if (!record) {
+        return writeErrorResponse(response, notFound('Run not found.'));
+      }
+      return writeJsonResponse(response, buildRunDebugReport(debugRunId, record));
+    }
+
     if (pathName === '/api/v1/runs' || runId) {
       const auth = authorizeRequest(request, {
         requireApiKey,
@@ -817,6 +1579,7 @@ export async function createApiServer(options = {}) {
         const result = await runner(requestArgs, {
           logger,
           writeOutput: false,
+          observability,
           ...(runStorage ? { storage: runStorage } : {}),
         });
         return writeJsonResponse(response, {

@@ -1,0 +1,24 @@
+{
+  "id": "zhihu-mock-creator-1",
+  "platform": "zhihu",
+  "source": "zhihu",
+  "url": "https://www.zhihu.com/people/opencrawler-mock",
+  "name": "OpenCrawler Mock Zhihu Author",
+  "description": "Synthetic Zhihu / 知乎 creator profile for safe mock task QA.",
+  "followers": 1000,
+  "following": 12,
+  "postsCount": 3,
+  "posts_count": 3,
+  "metadata": {
+    "platform": "zhihu",
+    "mode": "mock",
+    "mock": true,
+    "mock_selectable": true,
+    "selectable_for_real": false,
+    "real_mode_available": false,
+    "real_mode_enabled": false,
+    "official_api_planned": true,
+    "requires_credentials": false,
+    "safety_note": "Zhihu / 知乎 is currently mock-only for platform task flows. Real official API mode is planned but not enabled."
+  }
+}

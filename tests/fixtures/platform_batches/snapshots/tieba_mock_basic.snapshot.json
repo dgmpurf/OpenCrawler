@@ -1,0 +1,35 @@
+{
+  "platform": "tieba",
+  "mode": "mock",
+  "expected_counts": {
+    "posts_min": 1,
+    "details_min": 1,
+    "comments_min": 1
+  },
+  "required_fields": {
+    "posts": [
+      "id",
+      "platform",
+      "url",
+      "title"
+    ],
+    "details": [
+      "id",
+      "platform",
+      "url",
+      "title",
+      "text"
+    ],
+    "comments": [
+      "id",
+      "platform",
+      "post_id",
+      "text",
+      "user"
+    ]
+  },
+  "fingerprints": {
+    "posts": [],
+    "comments": []
+  }
+}

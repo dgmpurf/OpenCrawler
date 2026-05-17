@@ -1,0 +1,26 @@
+{
+  "platform": "bilibili",
+  "mode": "mock",
+  "task_type": "search",
+  "records": [
+    {
+      "id": "bilibili-mock-post-1",
+      "platform": "bilibili",
+      "url": "https://www.bilibili.com/video/BVmock000001",
+      "title": "Mock Bilibili video: crawler milestone walkthrough",
+      "text": "Synthetic search result for safe platform task testing.",
+      "author": "OpenCrawler Mock UP",
+      "author_id": "mock-up-1",
+      "published_at": "2026-05-16T08:00:00.000Z",
+      "engagement": {
+        "likes": 128,
+        "comments": 3,
+        "shares": 12
+      },
+      "metadata": {
+        "mock": true,
+        "mode": "mock"
+      }
+    }
+  ]
+}

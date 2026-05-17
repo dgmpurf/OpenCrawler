@@ -2,7 +2,15 @@ import { sanitizeText } from '../utils/text.mjs';
 import { requestJson } from '../core/fetcher.mjs';
 import { pickUserAgent } from '../core/retry.mjs';
 import { normalizeAndValidateUrl } from '../core/security.mjs';
-import { TASK_COMMENTS } from './task-types.mjs';
+import { TASK_COMMENTS, TASK_CREATOR, TASK_DETAIL, TASK_SEARCH } from './task-types.mjs';
+import {
+  createMockPlatformCapabilities,
+  createMockPlatformSafetyStatus,
+  extractMockPlatformComments,
+  extractMockPlatformCreator,
+  extractMockPlatformDetail,
+  extractMockPlatformSearch,
+} from './platform-mock-utils.mjs';
 
 export const REDDIT_COMMENT_DEPTH_LIMIT = 6;
 
@@ -264,39 +272,20 @@ export async function extractRedditComments(url, args, helpers = {}, context = {
   };
 }
 
-const redditCapabilities = {
-  search: false,
-  detail: false,
-  creator: false,
-  comments: true,
-  nestedComments: true,
-  feed: false,
-  sitemap: false,
-  genericWeb: false,
-  mock: false,
-  publicMode: true,
-  officialApiPlanned: false,
-  realModeAvailable: false,
-  realModeEnabled: false,
-  requiresCredentials: false,
-};
+const redditCapabilities = createMockPlatformCapabilities('reddit');
 
 export const redditAdapter = {
   id: 'reddit',
   name: 'Reddit',
   displayName: 'Reddit',
-  mode: 'public',
-  supportedTasks: [TASK_COMMENTS],
-  safetyStatus: {
-    publicWebOnly: true,
-    noLogin: true,
-    noCookies: true,
-    noCaptchaBypass: true,
-    noProxyRotation: true,
-    noPrivateNetworkAccess: true,
-    notes: ['Public JSON endpoints only.'],
-  },
+  mode: 'mock',
+  supportedTasks: [TASK_SEARCH, TASK_DETAIL, TASK_COMMENTS, TASK_CREATOR],
+  safetyStatus: createMockPlatformSafetyStatus('reddit'),
   capabilities: redditCapabilities,
   matchUrl,
+  search: (input, context = {}) => extractMockPlatformSearch('reddit', input, context),
+  detail: (input, context = {}) => extractMockPlatformDetail('reddit', input, context),
+  comments: (input, context = {}) => extractMockPlatformComments('reddit', input, context),
+  creator: (input, context = {}) => extractMockPlatformCreator('reddit', input, context),
   extractComments: (url, args, helpers, context) => extractRedditComments(url, args, helpers, context),
 };

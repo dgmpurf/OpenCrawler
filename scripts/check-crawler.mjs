@@ -5,6 +5,7 @@ import path from 'node:path';
 const roots = [
   'openclaw-crawler.mjs',
   'src/adapters',
+  'src/cache',
   'src/cli',
   'src/core',
   'src/parser',

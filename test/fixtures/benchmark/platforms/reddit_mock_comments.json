@@ -1,0 +1,30 @@
+{
+  "platform": "reddit",
+  "comments": [
+    {
+      "id": "r1",
+      "author": "reddit_bench_user",
+      "author_fullname": "t2_bench",
+      "body": "Synthetic Reddit benchmark comment body.",
+      "score": 15,
+      "created_utc": 1772960400,
+      "replies": {
+        "data": {
+          "dist": 1,
+          "children": [
+            {
+              "kind": "t1",
+              "data": {
+                "id": "r2",
+                "author": "reddit_reply_user",
+                "body": "Nested Reddit benchmark reply.",
+                "score": 4,
+                "created_utc": 1772960700
+              }
+            }
+          ]
+        }
+      }
+    }
+  ]
+}

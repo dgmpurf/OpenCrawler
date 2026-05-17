@@ -16,7 +16,9 @@ import { buildPageSignature, detectTemplateChange } from '../parser/change-detec
 import { getSignature, updateSignature } from '../parser/signature-store.mjs';
 import { extractArticleByProfile, normalizeExtractedArticle } from '../parser/selector-engine.mjs';
 import { loadDefaultProfile } from '../parser/profile-loader.mjs';
+import { extractArticleContentV2 } from '../parser/content-extractor-v2.mjs';
 import { TASK_DETAIL, TASK_GENERIC_WEB } from './task-types.mjs';
+import { createWarning } from '../core/warnings.mjs';
 
 const GENERIC_CONTENT_LIMIT = 12000;
 const DEEPSEEK_API_URL = (process.env.DEEPSEEK_BASE_URL ?? 'https://api.deepseek.com/v1/chat/completions').replace(/\/$/, '');
@@ -65,6 +67,20 @@ function profileExtractionScore(profileResult, fallbackScore = 0) {
 
 function profileToSignature(profileResult) {
   return buildPageSignature(profileResult);
+}
+
+function emitObservability(observability, type, input = {}) {
+  if (!observability || typeof observability.emit !== 'function') {
+    return null;
+  }
+  try {
+    return observability.emit({
+      type,
+      ...input,
+    });
+  } catch {
+    return null;
+  }
 }
 
 export function matchUrl(rawUrl) {
@@ -123,6 +139,8 @@ export async function extractGenericContent(url, context = {}) {
   const signatureKey = context.signatureKey ?? buildSignatureKey(url);
   const selectorProfile = context.profile && typeof context.profile === 'object' ? context.profile : null;
   const profile = selectorProfile || (await loadDefaultProfile());
+  const observability = context.observability || args?.observability || null;
+  const runId = context.runId || context.run_id || args?.runId || args?.run_id || '';
 
   const skeletonKey = getUrlSkeletonKey(url);
   if (!skeletonKey) {
@@ -181,6 +199,11 @@ export async function extractGenericContent(url, context = {}) {
     timeoutMs: requestTimeoutMs,
     retries: 2,
     retryDelayMs: args?.commentRetryDelayMs || 600,
+    useCache: args?.useCache === true,
+    cacheTtlSeconds: args?.cacheTtlSeconds,
+    observability,
+    runId,
+    adapterId: 'generic-web',
   });
 
   if (!fetched.ok) {
@@ -303,6 +326,74 @@ export async function extractGenericContent(url, context = {}) {
     }
   }
 
+  emitObservability(observability, 'extraction_started', {
+    run_id: runId,
+    adapter_id: 'generic-web',
+    url,
+    level: 'info',
+    message: 'Article extraction started.',
+  });
+  const v2Article = extractArticleContentV2(sourceHtml, {
+    url,
+    finalUrl: fetched.finalUrl || url,
+    profile,
+    skeleton: finalSkeleton,
+  });
+  const extractionWarnings = [];
+  if (v2Article.extraction.quality < PROFILE_MIN_SCORE) {
+    extractionWarnings.push(createWarning('low_quality_extraction', {
+      url,
+      quality: v2Article.extraction.quality,
+      grade: v2Article.metadata.extraction_quality?.grade || 'failed',
+    }));
+  }
+  if (templateDetection.changed) {
+    extractionWarnings.push(createWarning('template_changed', {
+      url,
+      severity: templateDetection.severity,
+      confidence: templateDetection.confidence,
+      reasons: templateDetection.reasons || [],
+    }));
+  }
+  emitObservability(observability, 'extraction_finished', {
+    run_id: runId,
+    adapter_id: 'generic-web',
+    url,
+    level: extractionWarnings.length ? 'warning' : 'info',
+    message: 'Article extraction finished.',
+    metadata: {
+      quality: v2Article.extraction.quality,
+      method: v2Article.extraction.method,
+      warnings: extractionWarnings,
+    },
+  });
+  const shouldUseV2 =
+    v2Article.extraction.quality >= quality ||
+    (!extracted.text && v2Article.text) ||
+    (v2Article.text && extracted.text && v2Article.text.length > extracted.text.length * 1.15);
+
+  if (shouldUseV2) {
+    extracted = {
+      ...extracted,
+      title: v2Article.title || extracted.title,
+      text: v2Article.text || extracted.text,
+      author: v2Article.author || extracted.author,
+      publishedAt: v2Article.published_at || extracted.publishedAt,
+      description: v2Article.description || extracted.description,
+      images: v2Article.images || extracted.images,
+      links: v2Article.links || extracted.links,
+      extraction: {
+        ...(extracted.extraction || {}),
+        matchedSelectors: v2Article.extraction.matched_selectors || extracted.extraction?.matchedSelectors || {},
+        missingFields: v2Article.extraction.missing_fields || extracted.extraction?.missingFields || [],
+        contentLength: v2Article.extraction.content_chars,
+        paragraphCount: v2Article.extraction.paragraph_count,
+      },
+    };
+    quality = v2Article.extraction.quality;
+    extractionEngine = v2Article.extraction.method;
+  }
+
   const normalized = normalizeExtractedArticle(extracted);
   const finalText = normalizeTextLength(normalized.text, GENERIC_CONTENT_LIMIT);
 
@@ -344,7 +435,27 @@ export async function extractGenericContent(url, context = {}) {
       author: normalized.author,
       publishedAt: normalized.publishedAt,
       description: normalized.description,
+      extractionV2: {
+        method: v2Article.extraction.method,
+        quality: v2Article.extraction.quality,
+        grade: v2Article.metadata.extraction_quality?.grade || 'failed',
+        reasons: v2Article.metadata.extraction_quality?.reasons || [],
+        contentChars: v2Article.extraction.content_chars,
+        paragraphCount: v2Article.extraction.paragraph_count,
+        boilerplateRemoved: v2Article.extraction.boilerplate_removed,
+      },
+      structuredData: v2Article.metadata.structured_data || {},
+      canonicalUrl: v2Article.canonical_url || '',
+      language: v2Article.language || '',
+      cache: fetched.metadata?.cache || {
+        hit: false,
+        key: '',
+        expires_at: '',
+        stored: false,
+      },
+      warnings: extractionWarnings,
     },
+    warnings: extractionWarnings,
     success: true,
     error: normalized.error || null,
     signature: templateDetection.currentSignature,

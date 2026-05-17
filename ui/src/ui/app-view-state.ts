@@ -5,6 +5,16 @@ import type { ChatInputHistoryKeyInput, ChatInputHistoryKeyResult } from "./chat
 import type { RealtimeTalkStatus } from "./chat/realtime-talk.ts";
 import type { ChatRunUiStatus } from "./chat/run-lifecycle.ts";
 import type { ChatSideResult } from "./chat/side-result.ts";
+import type {
+  CrawlerDebugAdapter,
+  CrawlerDebugCacheStatsResult,
+  CrawlerDebugExtractResult,
+  CrawlerDebugMapResult,
+  CrawlerDebugObservabilityErrors,
+  CrawlerDebugObservabilityEvents,
+  CrawlerDebugObservabilitySummary,
+  CrawlerDebugPlatformTaskResult,
+} from "./crawler-debug-api.ts";
 import type { CronModelSuggestionsState, CronState } from "./controllers/cron.ts";
 import type { DevicePairingList } from "./controllers/devices.ts";
 import type { ExecApprovalRequest } from "./controllers/exec-approval.ts";
@@ -91,6 +101,32 @@ export type AppViewState = {
   crawlLoading: boolean;
   crawlError: string | null;
   crawlResult: CrawlerStartResult | null;
+  crawlerDebugLoading: boolean;
+  crawlerDebugError: string | null;
+  crawlerDebugAdapters: CrawlerDebugAdapter[];
+  crawlerDebugMapUrl: string;
+  crawlerDebugMapLoading: boolean;
+  crawlerDebugMapResult: CrawlerDebugMapResult | null;
+  crawlerDebugMapError: string | null;
+  crawlerDebugExtractUrl: string;
+  crawlerDebugExtractHtml: string;
+  crawlerDebugExtractLoading: boolean;
+  crawlerDebugExtractResult: CrawlerDebugExtractResult | null;
+  crawlerDebugExtractError: string | null;
+  crawlerDebugCacheLoading: boolean;
+  crawlerDebugCacheStats: CrawlerDebugCacheStatsResult | null;
+  crawlerDebugCacheError: string | null;
+  crawlerDebugObservabilityLoading: boolean;
+  crawlerDebugObservabilitySummary: CrawlerDebugObservabilitySummary | null;
+  crawlerDebugObservabilityErrors: CrawlerDebugObservabilityErrors | null;
+  crawlerDebugObservabilityEvents: CrawlerDebugObservabilityEvents | null;
+  crawlerDebugObservabilityError: string | null;
+  crawlerDebugTaskPlatform: string;
+  crawlerDebugTaskType: string;
+  crawlerDebugTaskInputJson: string;
+  crawlerDebugTaskLoading: boolean;
+  crawlerDebugTaskResult: CrawlerDebugPlatformTaskResult | null;
+  crawlerDebugTaskError: string | null;
   sessionKey: string;
   chatLoading: boolean;
   chatSending: boolean;

@@ -1,0 +1,20 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<feed xmlns="http://www.w3.org/2005/Atom">
+  <title>OpenCrawler Synthetic Atom</title>
+  <entry>
+    <title>Atom Benchmark Entry One</title>
+    <link href="https://example.com/news/atom-one" rel="alternate" />
+    <summary>Synthetic Atom summary for benchmark validation.</summary>
+    <published>2026-03-08T09:00:00Z</published>
+    <updated>2026-03-08T09:10:00Z</updated>
+    <author><name>Atom Bench Author</name></author>
+    <id>atom-one</id>
+  </entry>
+  <entry>
+    <title>Atom Benchmark Entry Two</title>
+    <link href="https://example.com/news/atom-two" />
+    <summary>Second synthetic Atom summary.</summary>
+    <updated>2026-03-08T10:00:00Z</updated>
+    <id>atom-two</id>
+  </entry>
+</feed>

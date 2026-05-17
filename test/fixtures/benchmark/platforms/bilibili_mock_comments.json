@@ -1,0 +1,22 @@
+{
+  "platform": "bilibili",
+  "comments": [
+    {
+      "rpid": 1001,
+      "ctime": 1772874000,
+      "like": 12,
+      "rcount": 1,
+      "member": { "uname": "BenchUserA", "mid": 9001 },
+      "content": { "message": "Synthetic Bilibili benchmark comment text." },
+      "replies": [
+        {
+          "rpid": 1002,
+          "ctime": 1772874300,
+          "like": 3,
+          "member": { "uname": "BenchUserB", "mid": 9002 },
+          "content": { "message": "Nested mock reply for benchmark." }
+        }
+      ]
+    }
+  ]
+}

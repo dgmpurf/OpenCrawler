@@ -1,0 +1,6 @@
+{
+  "items_min": 2,
+  "expected_first_title": "RSS Benchmark Item One",
+  "expected_quality_min": 1,
+  "expected_method_one_of": ["rss"]
+}

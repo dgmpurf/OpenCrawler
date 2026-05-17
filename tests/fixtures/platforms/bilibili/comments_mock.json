@@ -1,0 +1,25 @@
+{
+  "platform": "bilibili",
+  "mode": "mock",
+  "task_type": "comments",
+  "records": [
+    {
+      "id": "bilibili-mock-comment-1",
+      "platform": "bilibili",
+      "post_id": "bilibili-mock-post-1",
+      "parent_id": null,
+      "url": "https://www.bilibili.com/video/BVmock000001",
+      "user": "mock-viewer-a",
+      "user_id": "mock-uid-a",
+      "text": "Synthetic mock comment for safe rendering.",
+      "likes": 32,
+      "replies_count": 2,
+      "created_at": "2026-05-16T08:12:00.000Z",
+      "level": 0,
+      "metadata": {
+        "mock": true,
+        "mode": "mock"
+      }
+    }
+  ]
+}

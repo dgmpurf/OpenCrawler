@@ -1,0 +1,7 @@
+{
+  "comments_min": 1,
+  "nested_comments_min": 1,
+  "must_contain": ["Synthetic Bilibili benchmark comment"],
+  "expected_quality_min": 1,
+  "expected_method_one_of": ["comment_normalizer"]
+}
