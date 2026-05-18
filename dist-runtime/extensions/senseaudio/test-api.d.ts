@@ -1,1 +1,0 @@
-../../../dist/extensions/senseaudio/test-api.d.ts

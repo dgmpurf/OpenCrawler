@@ -1,1 +1,0 @@
-../../../dist/extensions/vercel-ai-gateway/thinking.d.ts

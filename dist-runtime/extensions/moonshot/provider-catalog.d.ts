@@ -1,1 +1,0 @@
-../../../dist/extensions/moonshot/provider-catalog.d.ts

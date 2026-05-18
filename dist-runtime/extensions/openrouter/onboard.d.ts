@@ -1,1 +1,0 @@
-../../../dist/extensions/openrouter/onboard.d.ts

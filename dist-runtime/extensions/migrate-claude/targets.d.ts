@@ -1,1 +1,0 @@
-../../../dist/extensions/migrate-claude/targets.d.ts

@@ -1,1 +1,0 @@
-../../../dist/extensions/openrouter/image-generation-provider.d.ts

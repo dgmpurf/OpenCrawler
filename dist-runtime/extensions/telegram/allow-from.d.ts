@@ -1,1 +1,0 @@
-../../../dist/extensions/telegram/allow-from.d.ts

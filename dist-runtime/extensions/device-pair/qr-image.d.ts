@@ -1,1 +1,0 @@
-../../../dist/extensions/device-pair/qr-image.d.ts

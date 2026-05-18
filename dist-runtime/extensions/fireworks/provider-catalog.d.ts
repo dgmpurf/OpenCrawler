@@ -1,1 +1,0 @@
-../../../dist/extensions/fireworks/provider-catalog.d.ts

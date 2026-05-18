@@ -1,1 +1,0 @@
-../../../dist/extensions/openrouter/media-understanding-provider.d.ts

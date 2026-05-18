@@ -1,1 +1,0 @@
-../../../dist/extensions/google-meet/index.d.ts

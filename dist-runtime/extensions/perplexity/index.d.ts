@@ -1,1 +1,0 @@
-../../../dist/extensions/perplexity/index.d.ts

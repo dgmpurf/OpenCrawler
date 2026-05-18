@@ -1,1 +1,0 @@
-../../../dist/extensions/xai/stt.d.ts

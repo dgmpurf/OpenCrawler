@@ -1,1 +1,0 @@
-../../../dist/extensions/google/provider-registration.d.ts

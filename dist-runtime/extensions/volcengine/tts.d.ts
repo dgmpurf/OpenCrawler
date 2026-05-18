@@ -1,1 +1,0 @@
-../../../dist/extensions/volcengine/tts.d.ts

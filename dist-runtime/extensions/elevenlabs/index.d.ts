@@ -1,1 +1,0 @@
-../../../dist/extensions/elevenlabs/index.d.ts

@@ -1,1 +1,0 @@
-../../../dist/extensions/venice/index.d.ts

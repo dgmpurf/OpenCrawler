@@ -1,1 +1,0 @@
-../../../dist/extensions/volcengine/provider-discovery.d.ts

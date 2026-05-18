@@ -1,1 +1,0 @@
-../../../dist/extensions/opencode-go/api.d.ts

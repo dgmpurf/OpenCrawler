@@ -1,1 +1,0 @@
-../../../dist/extensions/telegram/runtime-setter-api.d.ts

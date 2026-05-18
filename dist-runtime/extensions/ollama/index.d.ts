@@ -1,1 +1,0 @@
-../../../dist/extensions/ollama/index.d.ts

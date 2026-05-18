@@ -1,1 +1,0 @@
-../../../dist/extensions/googlechat/api.d.ts

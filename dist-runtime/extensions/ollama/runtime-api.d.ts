@@ -1,1 +1,0 @@
-../../../dist/extensions/ollama/runtime-api.d.ts

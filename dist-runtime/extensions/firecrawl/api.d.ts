@@ -1,1 +1,0 @@
-../../../dist/extensions/firecrawl/api.d.ts

@@ -1,1 +1,0 @@
-../../../dist/extensions/browser/test-fetch.d.ts

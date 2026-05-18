@@ -1,1 +1,0 @@
-../../../dist/extensions/anthropic/doctor-contract-api.d.ts

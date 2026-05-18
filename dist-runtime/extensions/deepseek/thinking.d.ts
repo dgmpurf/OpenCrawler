@@ -1,1 +1,0 @@
-../../../dist/extensions/deepseek/thinking.d.ts

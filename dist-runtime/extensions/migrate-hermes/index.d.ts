@@ -1,1 +1,0 @@
-../../../dist/extensions/migrate-hermes/index.d.ts

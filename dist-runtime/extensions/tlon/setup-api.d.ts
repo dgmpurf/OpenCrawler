@@ -1,1 +1,0 @@
-../../../dist/extensions/tlon/setup-api.d.ts

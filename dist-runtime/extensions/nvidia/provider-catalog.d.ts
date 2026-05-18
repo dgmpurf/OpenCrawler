@@ -1,1 +1,0 @@
-../../../dist/extensions/nvidia/provider-catalog.d.ts

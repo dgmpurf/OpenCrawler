@@ -1,1 +1,0 @@
-../../../dist/extensions/mattermost/channel-plugin-api.d.ts

@@ -1,1 +1,0 @@
-../../../dist/extensions/imessage/message-tool-api.d.ts

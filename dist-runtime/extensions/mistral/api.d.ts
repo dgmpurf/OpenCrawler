@@ -1,1 +1,0 @@
-../../../dist/extensions/mistral/api.d.ts

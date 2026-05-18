@@ -1,1 +1,0 @@
-../../../dist/extensions/line/index.d.ts

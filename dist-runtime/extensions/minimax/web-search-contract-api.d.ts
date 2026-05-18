@@ -1,1 +1,0 @@
-../../../dist/extensions/minimax/web-search-contract-api.d.ts

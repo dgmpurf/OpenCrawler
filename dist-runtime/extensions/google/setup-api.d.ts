@@ -1,1 +1,0 @@
-../../../dist/extensions/google/setup-api.d.ts

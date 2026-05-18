@@ -1,1 +1,0 @@
-../../../dist/extensions/signal/setup-entry.d.ts

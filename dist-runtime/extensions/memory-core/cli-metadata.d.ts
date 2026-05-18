@@ -1,1 +1,0 @@
-../../../dist/extensions/memory-core/cli-metadata.d.ts

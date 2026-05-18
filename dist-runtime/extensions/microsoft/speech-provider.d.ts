@@ -1,1 +1,0 @@
-../../../dist/extensions/microsoft/speech-provider.d.ts

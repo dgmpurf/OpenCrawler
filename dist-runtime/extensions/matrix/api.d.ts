@@ -1,1 +1,0 @@
-../../../dist/extensions/matrix/api.d.ts

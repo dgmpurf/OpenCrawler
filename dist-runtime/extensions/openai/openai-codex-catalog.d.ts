@@ -1,1 +1,0 @@
-../../../dist/extensions/openai/openai-codex-catalog.d.ts

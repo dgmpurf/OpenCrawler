@@ -1,1 +1,0 @@
-../../../dist/extensions/stepfun/onboard.d.ts

@@ -851,3 +851,25 @@ Next recommended step:
 - Bilibili remains contract-only and disabled.
 - Weibo, Zhihu, and Tieba real modes remain blocked.
 - GitHub Actions CI remains deleted.
+
+## Phase 30 - Official Platform Access Inventory
+
+- Added `config/platform_access_inventory.json`.
+- Added `docs/platform_access_inventory.md`.
+- Added `src/platforms/platform-access-inventory.mjs`.
+- Added `GET /api/v1/platforms/access-inventory` and per-platform access endpoint.
+- Merged matching access status into `/api/v1/adapters` metadata.
+- Extended real-mode guard to block real-mode comments when `comment_api_status` is not `documented`.
+- Recorded Xiaohongshu and Douyin developer access as approved while keeping comments unconfirmed and real modes disabled.
+- Recorded Weibo blocked, Bilibili pending, Reddit pending, and YouTube not applied with documented comments.
+- No real APIs, credentials, login/cookie/captcha/proxy/anti-bot behavior, Sentigraph integration, or GitHub Actions workflow were added.
+
+## License cleanup phase - Dual-license OpenCrawler
+
+- Replaced the root license routing notice with an OpenCrawler dual-license model: AGPL-3.0-or-later for community/open use and commercial licensing by separate written agreement.
+- Added `COPYING.AGPL`, `COMMERCIAL-LICENSE.md`, `NOTICE.md`, `THIRD_PARTY_LICENSES.md`, and `docs/license_strategy.md`.
+- Preserved the upstream OpenClaw MIT license text under `third_party_licenses/OpenClaw-MIT-LICENSE.txt`.
+- Updated `package.json` project identity from OpenClaw metadata to OpenCrawler metadata and added `npm run audit:license`.
+- Added local license metadata audit coverage and tests.
+- No crawler runtime behavior, real platform APIs, credentials, API keys, cookies, tokens, secrets, or GitHub Actions workflow files were added.
+- Legal review remains a TODO before using the commercial license path in signed agreements.

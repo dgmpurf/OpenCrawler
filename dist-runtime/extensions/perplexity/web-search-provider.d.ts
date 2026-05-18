@@ -1,1 +1,0 @@
-../../../dist/extensions/perplexity/web-search-provider.d.ts

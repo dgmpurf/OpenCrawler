@@ -1,1 +1,0 @@
-../../../dist/extensions/voice-call/runtime-entry.d.ts

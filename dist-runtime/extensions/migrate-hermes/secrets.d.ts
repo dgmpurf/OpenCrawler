@@ -1,1 +1,0 @@
-../../../dist/extensions/migrate-hermes/secrets.d.ts

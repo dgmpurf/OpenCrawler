@@ -1,1 +1,0 @@
-../../../dist/extensions/kilocode/provider-catalog.d.ts

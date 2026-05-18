@@ -1,1 +1,0 @@
-../../../dist/extensions/openai/realtime-transcription-provider.d.ts

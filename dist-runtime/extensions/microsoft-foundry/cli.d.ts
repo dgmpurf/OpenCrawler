@@ -1,1 +1,0 @@
-../../../dist/extensions/microsoft-foundry/cli.d.ts

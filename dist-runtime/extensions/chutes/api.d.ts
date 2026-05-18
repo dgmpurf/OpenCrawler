@@ -1,1 +1,0 @@
-../../../dist/extensions/chutes/api.d.ts

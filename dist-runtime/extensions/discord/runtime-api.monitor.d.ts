@@ -1,1 +1,0 @@
-../../../dist/extensions/discord/runtime-api.monitor.d.ts

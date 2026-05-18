@@ -1,1 +1,0 @@
-../../../dist/extensions/nextcloud-talk/runtime-api.d.ts

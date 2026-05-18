@@ -1,1 +1,0 @@
-../../../dist/extensions/copilot-proxy/runtime-api.d.ts

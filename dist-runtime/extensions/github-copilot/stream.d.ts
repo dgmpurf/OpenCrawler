@@ -1,1 +1,0 @@
-../../../dist/extensions/github-copilot/stream.d.ts

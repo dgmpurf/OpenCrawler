@@ -1,1 +1,0 @@
-../../../dist/extensions/zai/api.d.ts

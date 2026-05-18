@@ -1,1 +1,0 @@
-../../../dist/extensions/browser/browser-control-auth.d.ts

@@ -1,1 +1,0 @@
-../../../dist/extensions/huggingface/provider-catalog.d.ts

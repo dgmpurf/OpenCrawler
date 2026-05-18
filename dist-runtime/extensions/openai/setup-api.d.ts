@@ -1,1 +1,0 @@
-../../../dist/extensions/openai/setup-api.d.ts

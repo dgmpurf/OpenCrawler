@@ -1,1 +1,0 @@
-../../../dist/extensions/opencode-go/stream.d.ts

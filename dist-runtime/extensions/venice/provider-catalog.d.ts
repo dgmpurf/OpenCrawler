@@ -1,1 +1,0 @@
-../../../dist/extensions/venice/provider-catalog.d.ts

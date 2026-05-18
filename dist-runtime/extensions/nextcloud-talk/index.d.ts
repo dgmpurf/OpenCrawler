@@ -1,1 +1,0 @@
-../../../dist/extensions/nextcloud-talk/index.d.ts

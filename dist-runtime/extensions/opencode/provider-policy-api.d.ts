@@ -1,1 +1,0 @@
-../../../dist/extensions/opencode/provider-policy-api.d.ts

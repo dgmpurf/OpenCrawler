@@ -1,1 +1,0 @@
-../../../dist/extensions/openai/openai-provider.d.ts

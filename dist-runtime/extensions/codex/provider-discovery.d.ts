@@ -1,1 +1,0 @@
-../../../dist/extensions/codex/provider-discovery.d.ts

@@ -1,1 +1,0 @@
-../../../dist/extensions/xai/setup-api.d.ts

@@ -1,1 +1,0 @@
-../../../dist/extensions/alibaba/index.d.ts

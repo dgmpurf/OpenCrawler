@@ -1,1 +1,0 @@
-../../../dist/extensions/oc-path/cli-metadata.d.ts

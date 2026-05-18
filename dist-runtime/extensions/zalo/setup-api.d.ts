@@ -1,1 +1,0 @@
-../../../dist/extensions/zalo/setup-api.d.ts

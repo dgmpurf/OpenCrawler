@@ -1,1 +1,0 @@
-../../../dist/extensions/imessage/runtime-api.d.ts

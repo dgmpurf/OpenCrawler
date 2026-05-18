@@ -1,1 +1,0 @@
-../../../dist/extensions/brave/index.d.ts

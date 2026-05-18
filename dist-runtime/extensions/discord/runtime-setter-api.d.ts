@@ -1,1 +1,0 @@
-../../../dist/extensions/discord/runtime-setter-api.d.ts

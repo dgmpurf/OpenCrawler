@@ -1,1 +1,0 @@
-../../../dist/extensions/cerebras/api.d.ts

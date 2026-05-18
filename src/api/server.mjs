@@ -58,6 +58,12 @@ import {
   loadPlatformReadiness,
   mergeReadinessIntoAdapterMetadata,
 } from '../platforms/readiness.mjs';
+import {
+  getPlatformAccessEntry,
+  listPlatformAccessInventory,
+  loadPlatformAccessInventory,
+  mergeAccessInventoryIntoAdapterMetadata,
+} from '../platforms/platform-access-inventory.mjs';
 import { assertRealModeAllowed } from '../platforms/real-mode-guard.mjs';
 import { loadBilibiliOfficialApiContract } from '../platforms/bilibili_contract.mjs';
 import {
@@ -118,7 +124,7 @@ async function readPackageVersion() {
   }
 }
 
-function normalizeAdapterRecord(adapter, readinessConfig = null) {
+function normalizeAdapterRecord(adapter, readinessConfig = null, accessInventoryConfig = null) {
   if (!adapter || typeof adapter !== 'object') {
     return null;
   }
@@ -135,7 +141,7 @@ function normalizeAdapterRecord(adapter, readinessConfig = null) {
       ? adapter.selectableForReal
       : Boolean(caps.realModeAvailable || caps.realModeEnabled);
 
-  return mergeReadinessIntoAdapterMetadata({
+  const baseRecord = mergeReadinessIntoAdapterMetadata({
     id: String(adapter.id || ''),
     name: String(adapter.name || ''),
     display_name: String(adapter.displayName || adapter.name || ''),
@@ -172,6 +178,7 @@ function normalizeAdapterRecord(adapter, readinessConfig = null) {
     content: typeof adapter.extractContent === 'function',
     comments: typeof adapter.extractComments === 'function',
   }, readinessConfig);
+  return mergeAccessInventoryIntoAdapterMetadata(baseRecord, accessInventoryConfig);
 }
 
 function normalizeMode(value) {
@@ -329,10 +336,10 @@ function stripTrailingSlash(value) {
   return value.endsWith('/') ? value.slice(0, -1) : value;
 }
 
-function getAdaptersSnapshot(adapters, readinessConfig = null) {
+function getAdaptersSnapshot(adapters, readinessConfig = null, accessInventoryConfig = null) {
   const source = Array.isArray(adapters) ? adapters : getAdapters();
   return source
-    .map((adapter) => normalizeAdapterRecord(adapter, readinessConfig))
+    .map((adapter) => normalizeAdapterRecord(adapter, readinessConfig, accessInventoryConfig))
     .filter((entry) => entry && entry.id && entry.name);
 }
 
@@ -449,6 +456,8 @@ export async function createApiServer(options = {}) {
   const cacheDir = options.cacheDir || process.env.OPENCRAWLER_CACHE_DIR || '.opencrawler_cache';
   const platformBatchExportDir = options.platformBatchExportDir || process.env.OPENCRAWLER_EXPORT_DIR || 'exports';
   const readinessConfig = options.platformReadinessConfig || await loadPlatformReadiness(options.platformReadinessPath);
+  const platformAccessInventory =
+    options.platformAccessInventory || await loadPlatformAccessInventory(options.platformAccessInventoryPath);
   const bilibiliOfficialApiContract =
     options.bilibiliOfficialApiContract || await loadBilibiliOfficialApiContract(options.bilibiliOfficialApiContractPath);
   const liveSmokeCandidatesConfig =
@@ -500,7 +509,7 @@ export async function createApiServer(options = {}) {
     maxToolCalls: parseApiInt(options.agentMaxToolCalls, 3),
   });
   const version = await readPackageVersion();
-  const getAdapterList = () => getAdaptersSnapshot(adapters, readinessConfig);
+  const getAdapterList = () => getAdaptersSnapshot(adapters, readinessConfig, platformAccessInventory);
 
   function toRunIdRunPath(pathName) {
     if (pathName === '/api/v1/runs') {
@@ -658,6 +667,30 @@ export async function createApiServer(options = {}) {
     return null;
   }
 
+  function toPlatformAccessInventoryRoute(pathName) {
+    if (pathName === '/api/v1/platforms/access-inventory') {
+      return { collection: true, id: '' };
+    }
+    if (pathName.startsWith('/api/v1/platforms/access-inventory/')) {
+      const rest = pathName.slice('/api/v1/platforms/access-inventory/'.length);
+      if (!rest) {
+        return { collection: false, id: '' };
+      }
+      try {
+        return {
+          collection: false,
+          id: decodeURIComponent(rest.split('/').filter(Boolean)[0] || ''),
+        };
+      } catch {
+        return {
+          collection: false,
+          id: '',
+        };
+      }
+    }
+    return null;
+  }
+
   function toPlatformReadinessRoute(pathName) {
     if (pathName === '/api/v1/platforms/readiness') {
       return { collection: true, id: '' };
@@ -706,6 +739,7 @@ export async function createApiServer(options = {}) {
     const toolRoute = toToolRoute(pathName);
     const adapterRoute = toAdapterRoute(pathName);
     const platformBatchRoute = toPlatformBatchRoute(pathName);
+    const platformAccessInventoryRoute = toPlatformAccessInventoryRoute(pathName);
     const realApiReadinessRoute = toRealApiReadinessRoute(pathName);
     const platformReadinessRoute = toPlatformReadinessRoute(pathName);
     const agentSessionId = toAgentSessionRoute(pathName);
@@ -1121,7 +1155,10 @@ export async function createApiServer(options = {}) {
           return writeCodeErrorResponse(response, 404, 'PLATFORM_NOT_FOUND', `Platform not found: ${normalized.platform}`);
         }
         const readiness = await getPlatformReadiness(normalized.platform, { config: readinessConfig });
-        const guard = assertRealModeAllowed(normalized.platform, normalized.mode, readiness, requestedAdapterRecord);
+        const guard = assertRealModeAllowed(normalized.platform, normalized.mode, readiness, requestedAdapterRecord, {
+          task_type: normalized.task_type,
+          access_inventory: getPlatformAccessEntry(normalized.platform, platformAccessInventory),
+        });
         if (!guard.ok) {
           return writeCodeErrorResponse(response, 400, guard.error.code, guard.error.message, guard.error.metadata);
         }
@@ -1191,7 +1228,10 @@ export async function createApiServer(options = {}) {
           return writeCodeErrorResponse(response, 404, 'PLATFORM_NOT_FOUND', `Platform not found: ${normalized.platform}`);
         }
         const readiness = await getPlatformReadiness(normalized.platform, { config: readinessConfig });
-        const guard = assertRealModeAllowed(normalized.platform, normalized.mode, readiness, adapterRecord);
+        const guard = assertRealModeAllowed(normalized.platform, normalized.mode, readiness, adapterRecord, {
+          task_type: Array.isArray(normalized.tasks) && normalized.tasks.includes('comments') ? 'comments' : '',
+          access_inventory: getPlatformAccessEntry(normalized.platform, platformAccessInventory),
+        });
         if (!guard.ok) {
           return writeCodeErrorResponse(response, 400, guard.error.code, guard.error.message, guard.error.metadata);
         }
@@ -1218,6 +1258,33 @@ export async function createApiServer(options = {}) {
       return writeJsonResponse(response, {
         ok: true,
         result,
+      });
+    }
+
+    if (platformAccessInventoryRoute) {
+      const auth = authorizeRequest(request, {
+        requireApiKey,
+        apiKey,
+      });
+      if (!auth.ok) {
+        return writeErrorResponse(response, unauthorized(auth.error));
+      }
+      if (request.method !== 'GET') {
+        return writeErrorResponse(response, methodNotAllowed(`Method ${request.method} is not supported for ${pathName}.`));
+      }
+      if (platformAccessInventoryRoute.collection) {
+        return writeJsonResponse(response, {
+          ok: true,
+          platforms: listPlatformAccessInventory(platformAccessInventory),
+        });
+      }
+      const access = getPlatformAccessEntry(platformAccessInventoryRoute.id, platformAccessInventory);
+      if (!access) {
+        return writeCodeErrorResponse(response, 404, 'PLATFORM_NOT_FOUND', `Platform not found: ${platformAccessInventoryRoute.id}`);
+      }
+      return writeJsonResponse(response, {
+        ok: true,
+        access,
       });
     }
 

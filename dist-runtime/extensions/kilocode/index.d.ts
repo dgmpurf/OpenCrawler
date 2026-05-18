@@ -1,1 +1,0 @@
-../../../dist/extensions/kilocode/index.d.ts

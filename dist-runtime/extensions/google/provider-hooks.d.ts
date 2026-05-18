@@ -1,1 +1,0 @@
-../../../dist/extensions/google/provider-hooks.d.ts

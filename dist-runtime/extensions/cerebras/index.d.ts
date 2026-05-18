@@ -1,1 +1,0 @@
-../../../dist/extensions/cerebras/index.d.ts

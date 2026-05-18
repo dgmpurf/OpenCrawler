@@ -1,1 +1,0 @@
-../../../dist/extensions/browser/browser-cdp.d.ts

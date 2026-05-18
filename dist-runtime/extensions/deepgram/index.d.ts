@@ -1,1 +1,0 @@
-../../../dist/extensions/deepgram/index.d.ts

@@ -1,1 +1,0 @@
-../../../dist/extensions/telegram/configured-state.d.ts

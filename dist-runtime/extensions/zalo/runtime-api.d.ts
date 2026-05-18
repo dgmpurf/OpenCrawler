@@ -1,1 +1,0 @@
-../../../dist/extensions/zalo/runtime-api.d.ts

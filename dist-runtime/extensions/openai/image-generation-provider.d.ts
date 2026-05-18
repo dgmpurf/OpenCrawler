@@ -1,1 +1,0 @@
-../../../dist/extensions/openai/image-generation-provider.d.ts

@@ -1,1 +1,0 @@
-../../../dist/extensions/tts-local-cli/index.d.ts

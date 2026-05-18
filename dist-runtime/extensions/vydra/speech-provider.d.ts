@@ -1,1 +1,0 @@
-../../../dist/extensions/vydra/speech-provider.d.ts

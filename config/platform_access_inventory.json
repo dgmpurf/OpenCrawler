@@ -1,0 +1,238 @@
+{
+  "version": 1,
+  "reviewed_at": "2026-05-17",
+  "status_values": {
+    "developer_access_status": ["approved", "pending", "blocked", "not_applied", "unknown"],
+    "api_status": ["documented", "not_confirmed", "unknown", "not_applied", "blocked", "pending"],
+    "credential_status": ["not_added", "not_required_yet", "pending", "blocked", "unknown"]
+  },
+  "platforms": {
+    "xiaohongshu": {
+      "developer_access_status": "approved",
+      "credential_status": "not_added",
+      "search_api_status": "unknown",
+      "detail_api_status": "unknown",
+      "comment_api_status": "not_confirmed",
+      "creator_api_status": "unknown",
+      "requires_credentials": true,
+      "requires_user_authorization": "unknown",
+      "real_mode_available": false,
+      "real_mode_enabled": false,
+      "risk_level": "high",
+      "blockers": [
+        "comment_api_not_confirmed",
+        "credentials_not_added",
+        "real_mode_safety_review_required",
+        "rate_limit_policy_required"
+      ],
+      "next_action": "verify approved Xiaohongshu OpenAPI scopes and document supported official endpoints before implementation",
+      "notes": [
+        "Developer access is approved per operator context.",
+        "Comment API availability is not confirmed from current access.",
+        "No real API calls or credentials are configured."
+      ]
+    },
+    "douyin": {
+      "developer_access_status": "approved",
+      "credential_status": "not_added",
+      "search_api_status": "documented",
+      "detail_api_status": "unknown",
+      "comment_api_status": "not_confirmed",
+      "creator_api_status": "unknown",
+      "requires_credentials": true,
+      "requires_user_authorization": "unknown",
+      "real_mode_available": false,
+      "real_mode_enabled": false,
+      "risk_level": "high",
+      "blockers": [
+        "comment_api_not_confirmed_for_per_video_comments",
+        "credentials_not_added",
+        "real_mode_safety_review_required",
+        "rate_limit_policy_required"
+      ],
+      "next_action": "design Douyin official video search contract only; separately verify whether comments endpoint supports per-video comments",
+      "notes": [
+        "Developer access is approved per operator context.",
+        "Douyin video search is documented in official OpenAPI docs per operator context.",
+        "Fan hot comment data exists but is not confirmed as a per-video comment list.",
+        "No real API calls or credentials are configured."
+      ]
+    },
+    "weibo": {
+      "developer_access_status": "blocked",
+      "credential_status": "blocked",
+      "search_api_status": "blocked",
+      "detail_api_status": "blocked",
+      "comment_api_status": "blocked",
+      "creator_api_status": "blocked",
+      "requires_credentials": true,
+      "requires_user_authorization": true,
+      "real_mode_available": false,
+      "real_mode_enabled": false,
+      "risk_level": "high",
+      "blockers": [
+        "company_one_year_requirement_not_met",
+        "developer_access_blocked",
+        "real_mode_safety_review_required"
+      ],
+      "next_action": "wait until organization eligibility requirement is satisfied before any official API contract work",
+      "notes": [
+        "Access is blocked because the company does not yet meet the one-year requirement.",
+        "Mock and legacy public behavior remain separate from official real mode."
+      ]
+    },
+    "bilibili": {
+      "developer_access_status": "pending",
+      "credential_status": "pending",
+      "search_api_status": "unknown",
+      "detail_api_status": "unknown",
+      "comment_api_status": "unknown",
+      "creator_api_status": "unknown",
+      "requires_credentials": true,
+      "requires_user_authorization": "unknown",
+      "real_mode_available": false,
+      "real_mode_enabled": false,
+      "risk_level": "high",
+      "blockers": [
+        "developer_access_pending",
+        "official_api_contract_only",
+        "credentials_not_added",
+        "real_mode_safety_review_required"
+      ],
+      "next_action": "keep Bilibili official API contract-only until developer access is approved and scopes are verified",
+      "notes": [
+        "Bilibili developer access is pending/not approved yet.",
+        "Bilibili real API remains disabled."
+      ]
+    },
+    "reddit": {
+      "developer_access_status": "pending",
+      "credential_status": "pending",
+      "search_api_status": "unknown",
+      "detail_api_status": "unknown",
+      "comment_api_status": "unknown",
+      "creator_api_status": "unknown",
+      "requires_credentials": true,
+      "requires_user_authorization": true,
+      "real_mode_available": false,
+      "real_mode_enabled": false,
+      "risk_level": "medium",
+      "blockers": [
+        "student_application_pending",
+        "official_api_contract_not_defined",
+        "credentials_policy_required",
+        "rate_limit_policy_required"
+      ],
+      "next_action": "wait for student application result, then design official/public API contract before implementation",
+      "notes": [
+        "Reddit access is pending via student application.",
+        "Real mode remains blocked."
+      ]
+    },
+    "youtube": {
+      "developer_access_status": "not_applied",
+      "credential_status": "not_added",
+      "search_api_status": "documented",
+      "detail_api_status": "documented",
+      "comment_api_status": "documented",
+      "creator_api_status": "documented",
+      "requires_credentials": true,
+      "requires_user_authorization": false,
+      "real_mode_available": false,
+      "real_mode_enabled": false,
+      "risk_level": "medium",
+      "blockers": [
+        "developer_access_not_applied",
+        "credentials_not_added",
+        "official_api_contract_not_defined",
+        "quota_policy_required"
+      ],
+      "next_action": "apply for YouTube Data API access and design contract around commentThreads.list before implementation",
+      "notes": [
+        "YouTube is not applied yet.",
+        "YouTube Data API commentThreads.list is documented for video comments per operator context.",
+        "No credentials are configured."
+      ]
+    },
+    "tiktok": {
+      "developer_access_status": "not_applied",
+      "credential_status": "not_added",
+      "search_api_status": "unknown",
+      "detail_api_status": "unknown",
+      "comment_api_status": "unknown",
+      "creator_api_status": "unknown",
+      "requires_credentials": true,
+      "requires_user_authorization": "unknown",
+      "real_mode_available": false,
+      "real_mode_enabled": false,
+      "risk_level": "high",
+      "blockers": [
+        "developer_access_not_applied",
+        "official_api_scope_unknown",
+        "real_mode_safety_review_required"
+      ],
+      "next_action": "do not start implementation until official access path and scopes are documented",
+      "notes": ["No TikTok real API access is configured."]
+    },
+    "kuaishou": {
+      "developer_access_status": "not_applied",
+      "credential_status": "not_added",
+      "search_api_status": "unknown",
+      "detail_api_status": "unknown",
+      "comment_api_status": "unknown",
+      "creator_api_status": "unknown",
+      "requires_credentials": true,
+      "requires_user_authorization": "unknown",
+      "real_mode_available": false,
+      "real_mode_enabled": false,
+      "risk_level": "high",
+      "blockers": [
+        "developer_access_not_applied",
+        "official_api_scope_unknown",
+        "real_mode_safety_review_required"
+      ],
+      "next_action": "do not start implementation until official access path and scopes are documented",
+      "notes": ["No Kuaishou real API access is configured."]
+    },
+    "zhihu": {
+      "developer_access_status": "not_applied",
+      "credential_status": "not_added",
+      "search_api_status": "unknown",
+      "detail_api_status": "unknown",
+      "comment_api_status": "unknown",
+      "creator_api_status": "unknown",
+      "requires_credentials": true,
+      "requires_user_authorization": "unknown",
+      "real_mode_available": false,
+      "real_mode_enabled": false,
+      "risk_level": "high",
+      "blockers": [
+        "developer_access_not_applied",
+        "official_api_unclear",
+        "real_mode_safety_review_required"
+      ],
+      "next_action": "keep mock-only until official API access and allowed scopes are documented",
+      "notes": ["Zhihu real mode remains blocked."]
+    },
+    "tieba": {
+      "developer_access_status": "not_applied",
+      "credential_status": "not_added",
+      "search_api_status": "unknown",
+      "detail_api_status": "unknown",
+      "comment_api_status": "unknown",
+      "creator_api_status": "unknown",
+      "requires_credentials": true,
+      "requires_user_authorization": "unknown",
+      "real_mode_available": false,
+      "real_mode_enabled": false,
+      "risk_level": "medium_high",
+      "blockers": [
+        "developer_access_not_applied",
+        "official_api_unclear",
+        "real_mode_safety_review_required"
+      ],
+      "next_action": "keep mock-only until official API access and public-safe scope are documented",
+      "notes": ["Tieba real mode remains blocked."]
+    }
+  }
+}

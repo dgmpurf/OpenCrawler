@@ -2,6 +2,26 @@
 
 OpenCrawler is a lightweight Node.js ESM crawler for public web pages and public comment endpoints.
 
+## License
+
+OpenCrawler is dual-licensed:
+
+- Community License: AGPL-3.0-or-later.
+- Commercial License: available separately for closed-source products,
+  proprietary SaaS, commercial crawler services, or enterprise deployments that
+  do not want AGPL obligations.
+
+For commercial licensing, contact: msjpurf@gmail.com.
+
+OpenCrawler preserves third-party notices, including upstream MIT attribution for
+OpenClaw-derived or OpenClaw-inspired material. See `NOTICE.md`,
+`THIRD_PARTY_LICENSES.md`, `third_party_licenses/OpenClaw-MIT-LICENSE.txt`, and
+`docs/license_strategy.md`.
+
+Do not commit credentials, API keys, cookies, tokens, or secrets. GitHub Actions
+CI remains intentionally disabled and must not be restored as part of crawler or
+license maintenance.
+
 It currently keeps the existing behavior for:
 
 - Bilibili video and dynamic comments
@@ -950,6 +970,7 @@ Each run writes JSON and Markdown summaries to `crawl_output` by default. Use `-
 ```bash
 npm test
 npm run check
+npm run audit:license
 ```
 
 ## Public and Official API Readiness
@@ -1095,3 +1116,25 @@ Review artifacts:
 Recommendation: the next real API readiness phase should be Reddit official/public API contract design. This is not implementation approval. Reddit real mode remains blocked until a future phase defines the contract, credentials policy, rate-limit policy, tests, and safety review.
 
 Bilibili remains contract-only and disabled. Weibo, Zhihu, and Tieba real modes remain blocked. No credentials, login, cookies, QR login, captcha solving, proxy rotation, anti-bot evasion, stealth browser plugins, private-data scraping, Sentigraph integration, or GitHub Actions workflow was added.
+
+## Official Platform Access Inventory
+
+OpenCrawler now tracks official platform access and capability status in `config/platform_access_inventory.json` and `docs/platform_access_inventory.md`.
+
+Read-only API endpoints:
+
+```bash
+curl http://127.0.0.1:8787/api/v1/platforms/access-inventory
+curl http://127.0.0.1:8787/api/v1/platforms/access-inventory/douyin
+```
+
+Current access notes:
+
+- Xiaohongshu developer access is approved, but comment API access is not confirmed.
+- Douyin developer access is approved and video search is documented, but per-video comment list access is not confirmed.
+- Weibo access is blocked by the company one-year requirement.
+- Bilibili developer access is pending and official API remains contract-only.
+- Reddit access is pending via student application.
+- YouTube access is not applied, though video comments via `commentThreads.list` are documented.
+
+The inventory is metadata only. No real API calls, credentials, login, cookies, captcha solving, proxy rotation, anti-bot evasion, stealth browser plugins, private-data scraping, Sentigraph integration, or GitHub Actions workflow were added. High-risk real modes remain disabled.

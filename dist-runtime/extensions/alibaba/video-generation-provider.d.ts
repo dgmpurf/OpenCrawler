@@ -1,1 +1,0 @@
-../../../dist/extensions/alibaba/video-generation-provider.d.ts

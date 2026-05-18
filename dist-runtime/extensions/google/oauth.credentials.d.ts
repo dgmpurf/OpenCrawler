@@ -1,1 +1,0 @@
-../../../dist/extensions/google/oauth.credentials.d.ts

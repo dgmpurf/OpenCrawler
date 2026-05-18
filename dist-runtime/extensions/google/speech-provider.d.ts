@@ -1,1 +1,0 @@
-../../../dist/extensions/google/speech-provider.d.ts

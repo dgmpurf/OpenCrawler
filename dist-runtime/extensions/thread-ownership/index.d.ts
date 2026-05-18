@@ -1,1 +1,0 @@
-../../../dist/extensions/thread-ownership/index.d.ts

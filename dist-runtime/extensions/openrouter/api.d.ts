@@ -1,1 +1,0 @@
-../../../dist/extensions/openrouter/api.d.ts

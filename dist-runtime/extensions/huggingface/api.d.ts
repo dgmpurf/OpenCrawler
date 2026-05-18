@@ -1,1 +1,0 @@
-../../../dist/extensions/huggingface/api.d.ts

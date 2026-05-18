@@ -1,1 +1,0 @@
-../../../dist/extensions/talk-voice/index.d.ts

@@ -1,1 +1,0 @@
-../../../dist/extensions/gradium/tts.d.ts

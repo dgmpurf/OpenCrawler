@@ -1,1 +1,0 @@
-../../../dist/extensions/matrix/index.d.ts

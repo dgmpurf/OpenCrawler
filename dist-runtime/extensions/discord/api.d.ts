@@ -1,1 +1,0 @@
-../../../dist/extensions/discord/api.d.ts

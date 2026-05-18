@@ -1,1 +1,0 @@
-../../../dist/extensions/minimax/oauth.runtime.d.ts

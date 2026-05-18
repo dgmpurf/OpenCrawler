@@ -1,1 +1,0 @@
-../../../dist/extensions/minimax/test-api.d.ts

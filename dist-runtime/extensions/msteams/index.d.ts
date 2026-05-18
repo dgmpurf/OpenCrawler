@@ -1,1 +1,0 @@
-../../../dist/extensions/msteams/index.d.ts

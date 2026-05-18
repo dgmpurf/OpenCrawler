@@ -1,1 +1,0 @@
-../../../dist/extensions/together/onboard.d.ts

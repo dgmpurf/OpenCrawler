@@ -1,1 +1,0 @@
-../../../dist/extensions/slack/api.d.ts

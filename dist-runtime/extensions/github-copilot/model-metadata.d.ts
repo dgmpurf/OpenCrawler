@@ -1,1 +1,0 @@
-../../../dist/extensions/github-copilot/model-metadata.d.ts

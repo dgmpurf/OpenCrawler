@@ -1,1 +1,0 @@
-../../../dist/extensions/discord/runtime-api.lookup.d.ts

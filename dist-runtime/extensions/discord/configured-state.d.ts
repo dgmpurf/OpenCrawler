@@ -1,1 +1,0 @@
-../../../dist/extensions/discord/configured-state.d.ts

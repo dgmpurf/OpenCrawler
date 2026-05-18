@@ -1,1 +1,0 @@
-../../../dist/extensions/zalouser/runtime-api.d.ts

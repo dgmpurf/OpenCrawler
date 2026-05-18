@@ -1,1 +1,0 @@
-../../../dist/extensions/gradium/speech-provider.d.ts

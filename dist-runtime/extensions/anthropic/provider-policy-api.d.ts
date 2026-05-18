@@ -1,1 +1,0 @@
-../../../dist/extensions/anthropic/provider-policy-api.d.ts

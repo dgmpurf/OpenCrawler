@@ -1,1 +1,0 @@
-../../../dist/extensions/imessage/index.d.ts

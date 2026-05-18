@@ -1,1 +1,0 @@
-../../../dist/extensions/migrate-claude/plan.d.ts

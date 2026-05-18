@@ -1,1 +1,0 @@
-../../../dist/extensions/kimi-coding/index.d.ts

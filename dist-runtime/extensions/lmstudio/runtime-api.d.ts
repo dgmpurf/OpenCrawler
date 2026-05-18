@@ -1,1 +1,0 @@
-../../../dist/extensions/lmstudio/runtime-api.d.ts

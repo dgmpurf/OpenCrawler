@@ -184,3 +184,16 @@ Added a manual local live smoke runner for public-safe adapters. `npm run smoke:
 Status: implemented.
 
 Added a formal, machine-readable real API readiness review and read-only API endpoints. The review recommends Reddit official/public API contract design as the next contract-only candidate. No real API implementation or enablement was added. High-risk platform real modes remain blocked, and Bilibili remains contract-only.
+
+## Official platform access inventory
+
+The crawler now has a machine-readable access inventory for Xiaohongshu, Douyin, Weibo, Bilibili, Reddit, YouTube, TikTok, Kuaishou, Zhihu, and Tieba. This inventory is metadata only and keeps real modes disabled until access, scopes, credentials policy, rate limits, and safety review are complete.
+
+## License cleanup phase
+
+Status: implemented.
+
+OpenCrawler now has a dual-license project identity: AGPL-3.0-or-later for community/open use and commercial licensing by separate written agreement. The root package metadata now points to `dgmpurf/OpenCrawler`, the root license routes readers to `COPYING.AGPL` and `COMMERCIAL-LICENSE.md`, and upstream OpenClaw MIT attribution is preserved under third-party notices.
+
+Next planning item:
+- Complete legal review of copyright ownership, upstream attribution, dependency licenses, and the actual commercial license agreement before offering signed commercial terms.

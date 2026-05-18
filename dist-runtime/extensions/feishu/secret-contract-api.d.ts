@@ -1,1 +1,0 @@
-../../../dist/extensions/feishu/secret-contract-api.d.ts

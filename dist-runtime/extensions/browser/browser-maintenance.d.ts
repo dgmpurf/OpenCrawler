@@ -1,1 +1,0 @@
-../../../dist/extensions/browser/browser-maintenance.d.ts

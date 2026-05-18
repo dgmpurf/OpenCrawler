@@ -1,1 +1,0 @@
-../../../dist/extensions/byteplus/video-generation-provider.d.ts

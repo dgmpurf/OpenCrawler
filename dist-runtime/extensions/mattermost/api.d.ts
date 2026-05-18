@@ -1,1 +1,0 @@
-../../../dist/extensions/mattermost/api.d.ts

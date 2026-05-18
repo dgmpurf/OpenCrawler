@@ -1,1 +1,0 @@
-../../../dist/extensions/mattermost/doctor-contract-api.d.ts

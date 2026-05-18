@@ -1,1 +1,0 @@
-../../../dist/extensions/google/media-understanding-provider.d.ts

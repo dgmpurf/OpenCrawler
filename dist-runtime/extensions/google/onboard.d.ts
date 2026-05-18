@@ -1,1 +1,0 @@
-../../../dist/extensions/google/onboard.d.ts

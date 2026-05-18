@@ -1,1 +1,0 @@
-../../../dist/extensions/synology-chat/index.d.ts

@@ -1,1 +1,0 @@
-../../../dist/extensions/openai/speech-provider.d.ts

@@ -1,1 +1,0 @@
-../../../dist/extensions/searxng/index.d.ts

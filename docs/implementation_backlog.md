@@ -184,3 +184,21 @@
 - Do not use Bilibili as the first real API prototype.
 - Keep Weibo, Zhihu, and Tieba real modes blocked.
 - Do not restore GitHub Actions for real API validation.
+
+## Official platform access inventory follow-up
+
+- Verify Douyin per-video comment support before any comments contract.
+- Verify Xiaohongshu comment API scope before any comments contract.
+- Keep Weibo blocked until company eligibility is satisfied.
+- Keep Bilibili pending and contract-only until developer access is approved.
+- Keep Reddit pending until student application outcome is known.
+- Consider YouTube contract design only after API access is applied and credential policy is defined.
+
+## License cleanup follow-up
+
+- Run `npm run audit:license` after package metadata, license docs, or attribution files change.
+- Complete legal review before relying on the commercial license path in signed agreements.
+- Verify exact upstream OpenClaw notices and preserve any additional notices verbatim.
+- Audit npm dependency licenses before commercial redistribution or enterprise deployment.
+- Do not add GPL/AGPL-incompatible, non-commercial, source-available, field-of-use restricted, or unclear-license dependencies without review.
+- Do not restore GitHub Actions CI as part of license or crawler maintenance.

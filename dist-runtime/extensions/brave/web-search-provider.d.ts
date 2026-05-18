@@ -1,1 +1,0 @@
-../../../dist/extensions/brave/web-search-provider.d.ts

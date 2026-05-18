@@ -1,1 +1,0 @@
-../../../dist/extensions/microsoft/tts.d.ts

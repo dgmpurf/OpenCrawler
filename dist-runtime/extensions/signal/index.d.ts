@@ -1,1 +1,0 @@
-../../../dist/extensions/signal/index.d.ts

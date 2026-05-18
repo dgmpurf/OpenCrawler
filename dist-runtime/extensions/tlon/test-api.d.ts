@@ -1,1 +1,0 @@
-../../../dist/extensions/tlon/test-api.d.ts

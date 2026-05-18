@@ -1,1 +1,0 @@
-../../../dist/extensions/imessage/doctor-contract-api.d.ts

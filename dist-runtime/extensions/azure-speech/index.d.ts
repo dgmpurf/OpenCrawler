@@ -1,1 +1,0 @@
-../../../dist/extensions/azure-speech/index.d.ts

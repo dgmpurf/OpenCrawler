@@ -1,1 +1,0 @@
-../../../dist/extensions/qwen/test-api.d.ts

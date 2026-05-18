@@ -1,1 +1,0 @@
-../../../dist/extensions/nostr/index.d.ts

@@ -1,1 +1,0 @@
-../../../dist/extensions/discord/channel-config-api.d.ts

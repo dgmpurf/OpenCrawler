@@ -1,1 +1,0 @@
-../../../dist/extensions/slack/runtime-api.d.ts

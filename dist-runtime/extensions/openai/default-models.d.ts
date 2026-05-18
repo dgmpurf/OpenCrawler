@@ -1,1 +1,0 @@
-../../../dist/extensions/openai/default-models.d.ts

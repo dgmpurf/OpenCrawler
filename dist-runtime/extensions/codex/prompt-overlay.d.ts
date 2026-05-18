@@ -1,1 +1,0 @@
-../../../dist/extensions/codex/prompt-overlay.d.ts

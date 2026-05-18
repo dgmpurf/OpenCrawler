@@ -1,1 +1,0 @@
-../../../dist/extensions/anthropic/media-understanding-provider.d.ts

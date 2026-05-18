@@ -1,1 +1,0 @@
-../../../dist/extensions/device-pair/pair-command-auth.d.ts

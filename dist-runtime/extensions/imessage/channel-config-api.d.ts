@@ -1,1 +1,0 @@
-../../../dist/extensions/imessage/channel-config-api.d.ts

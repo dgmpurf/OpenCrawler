@@ -1,1 +1,0 @@
-../../../dist/extensions/xai/provider-models.d.ts

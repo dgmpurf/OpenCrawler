@@ -1,1 +1,0 @@
-../../../dist/extensions/migrate-claude/index.d.ts

@@ -1,1 +1,0 @@
-../../../dist/extensions/nvidia/index.d.ts

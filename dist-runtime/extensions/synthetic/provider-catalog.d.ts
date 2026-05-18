@@ -1,1 +1,0 @@
-../../../dist/extensions/synthetic/provider-catalog.d.ts

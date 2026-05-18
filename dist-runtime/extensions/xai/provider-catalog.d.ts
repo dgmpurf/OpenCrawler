@@ -1,1 +1,0 @@
-../../../dist/extensions/xai/provider-catalog.d.ts

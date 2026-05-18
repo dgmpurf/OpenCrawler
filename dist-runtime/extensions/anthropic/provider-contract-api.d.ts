@@ -1,1 +1,0 @@
-../../../dist/extensions/anthropic/provider-contract-api.d.ts

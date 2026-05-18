@@ -1,1 +1,0 @@
-../../../dist/extensions/slack/channel-plugin-api.d.ts

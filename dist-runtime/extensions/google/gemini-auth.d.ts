@@ -1,1 +1,0 @@
-../../../dist/extensions/google/gemini-auth.d.ts

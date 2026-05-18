@@ -1,1 +1,0 @@
-../../../dist/extensions/xai/model-id.d.ts

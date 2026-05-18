@@ -1,1 +1,0 @@
-../../../dist/extensions/gradium/index.d.ts

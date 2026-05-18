@@ -1,1 +1,0 @@
-../../../dist/extensions/telegram/channel-plugin-api.d.ts

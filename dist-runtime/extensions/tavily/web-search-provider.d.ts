@@ -1,1 +1,0 @@
-../../../dist/extensions/tavily/web-search-provider.d.ts

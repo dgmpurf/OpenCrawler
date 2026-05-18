@@ -1,1 +1,0 @@
-../../../dist/extensions/synthetic/onboard.d.ts

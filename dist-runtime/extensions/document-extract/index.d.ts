@@ -1,1 +1,0 @@
-../../../dist/extensions/document-extract/index.d.ts

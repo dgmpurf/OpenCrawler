@@ -1,1 +1,0 @@
-../../../dist/extensions/groq/api.d.ts

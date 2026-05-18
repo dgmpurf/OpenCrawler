@@ -1,1 +1,0 @@
-../../../dist/extensions/openai/video-generation-provider.d.ts

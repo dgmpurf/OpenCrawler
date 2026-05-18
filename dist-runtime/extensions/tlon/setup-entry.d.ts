@@ -1,1 +1,0 @@
-../../../dist/extensions/tlon/setup-entry.d.ts

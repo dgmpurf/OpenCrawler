@@ -1,1 +1,0 @@
-../../../dist/extensions/moonshot/api.d.ts

@@ -1,1 +1,0 @@
-../../../dist/extensions/kimi-coding/onboard.d.ts

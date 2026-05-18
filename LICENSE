@@ -1,21 +1,38 @@
-MIT License
+OpenCrawler License
 
-Copyright (c) 2025 Peter Steinberger
+OpenCrawler is dual-licensed.
 
-Permission is hereby granted, free of charge, to any person obtaining a copy
-of this software and associated documentation files (the "Software"), to deal
-in the Software without restriction, including without limitation the rights
-to use, copy, modify, merge, publish, distribute, sublicense, and/or sell
-copies of the Software, and to permit persons to whom the Software is
-furnished to do so, subject to the following conditions:
+A. Community License
 
-The above copyright notice and this permission notice shall be included in all
-copies or substantial portions of the Software.
+OpenCrawler is available for community and open use under the GNU Affero General
+Public License version 3.0 or later (AGPL-3.0-or-later).
 
-THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR
-IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,
-FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE
-AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER
-LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
-OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
-SOFTWARE.
+You may use, copy, modify, and distribute OpenCrawler under the terms of the
+AGPL-3.0-or-later. If you modify OpenCrawler and run it as a network service,
+the AGPL requires that you make the corresponding source code available to users
+who interact with that service over a network.
+
+B. Commercial License
+
+Commercial use outside AGPL obligations, including closed-source redistribution,
+proprietary SaaS, commercial crawler services, or enterprise deployments that do
+not want AGPL obligations, requires a separate commercial license from the
+copyright holder.
+
+Commercial license information is available in COMMERCIAL-LICENSE.md.
+
+Copyright (c) 2026 Ke Ma / OpenCrawler contributors
+
+The full AGPL-3.0 text is provided in COPYING.AGPL. This LICENSE file is a
+summary and routing notice for the OpenCrawler dual-license model.
+
+Third-party attribution
+
+This project may contain or derive from MIT-licensed OpenClaw code or ideas.
+Upstream OpenClaw MIT notices are preserved in NOTICE.md,
+THIRD_PARTY_LICENSES.md, and third_party_licenses/OpenClaw-MIT-LICENSE.txt.
+Do not remove upstream notices from files or documentation without a separate
+license review.
+
+This notice is not final legal advice. Legal review is still required before
+using the commercial license path in a signed customer or enterprise agreement.

@@ -1,1 +1,0 @@
-../../../dist/extensions/inworld/index.d.ts

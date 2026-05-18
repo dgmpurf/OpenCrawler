@@ -1,1 +1,0 @@
-../../../dist/extensions/inworld/tts.d.ts

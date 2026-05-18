@@ -22,10 +22,25 @@ function adapterRealValue(adapterMetadata = {}, snakeKey, camelKey) {
   return false;
 }
 
+function normalizeTaskType(value) {
+  return typeof value === 'string' && value.trim() ? value.trim().toLowerCase() : '';
+}
+
+function resolveAccessInventory(options = {}) {
+  if (options.accessInventory && typeof options.accessInventory === 'object') {
+    return options.accessInventory;
+  }
+  if (options.access_inventory && typeof options.access_inventory === 'object') {
+    return options.access_inventory;
+  }
+  return null;
+}
+
 export function buildRealModeBlockedError(platformId, reason) {
   const normalizedReason = reason || 'REAL_MODE_NOT_AVAILABLE';
   const messages = {
     REAL_MODE_CONTRACT_ONLY: 'Bilibili official API mode is contract-only and not implemented.',
+    REAL_MODE_COMMENT_API_NOT_DOCUMENTED: 'Real-mode comments are blocked because the official comment API is not documented for this platform.',
     REAL_MODE_DISABLED: 'Real mode is disabled for this platform.',
     REAL_MODE_NOT_AVAILABLE: 'Real mode is not available for this platform.',
     REAL_MODE_CONFIG_ERROR: 'Real mode is blocked by missing or unsafe configuration.',
@@ -51,8 +66,10 @@ export function buildRealModeBlockedError(platformId, reason) {
   return error;
 }
 
-export function assertRealModeAllowed(platformId, requestedMode = 'mock', readiness = null, adapterMetadata = {}) {
+export function assertRealModeAllowed(platformId, requestedMode = 'mock', readiness = null, adapterMetadata = {}, options = {}) {
   const mode = normalizeMode(requestedMode);
+  const taskType = normalizeTaskType(options.taskType || options.task_type);
+  const accessInventory = resolveAccessInventory(options);
   const mockAvailable =
     readinessValue(readiness, 'mock_available', false) === true ||
     adapterMetadata?.capabilities?.mock === true ||
@@ -85,6 +102,25 @@ export function assertRealModeAllowed(platformId, requestedMode = 'mock', readin
       error: buildRealModeBlockedError(platformId, 'REAL_MODE_CONTRACT_ONLY'),
     };
   }
+
+  if ((taskType === 'comments' || taskType === 'comment') && accessInventory) {
+    const commentApiStatus = String(accessInventory.comment_api_status || 'unknown');
+    if (commentApiStatus !== 'documented') {
+      const error = buildRealModeBlockedError(platformId, 'REAL_MODE_COMMENT_API_NOT_DOCUMENTED');
+      error.metadata = {
+        ...(error.metadata || {}),
+        platform: platformId || '',
+        task_type: taskType,
+        comment_api_status: commentApiStatus,
+        next_action: accessInventory.next_action || 'document official comment API support before enabling real-mode comments',
+      };
+      return {
+        ok: false,
+        error,
+      };
+    }
+  }
+
   const realModeAvailable =
     readinessValue(readiness, 'real_mode_available', adapterRealValue(adapterMetadata, 'real_mode_available', 'realModeAvailable')) === true;
   const realModeEnabled =

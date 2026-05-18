@@ -1,1 +1,0 @@
-../../../dist/extensions/minimax/provider-registration.d.ts

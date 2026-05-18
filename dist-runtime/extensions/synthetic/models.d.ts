@@ -1,1 +1,0 @@
-../../../dist/extensions/synthetic/models.d.ts
